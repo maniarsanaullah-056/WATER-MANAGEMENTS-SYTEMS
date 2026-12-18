@@ -30,7 +30,7 @@ import dayjs from 'dayjs';
 import { useAppData } from '../../context/AppDataContext';
 
 const pageTitles = {
-  '/': 'Dashboard',
+  '/dashboard': 'Dashboard',
   '/customers': 'Customers',
   '/riders': 'Riders',
   '/deliveries': 'Deliveries',
@@ -56,7 +56,7 @@ export default function Topbar({ onMenuClick, onToggleTheme, mode, onResetDemo }
     const path = pathname;
     if (path.startsWith('/customers/')) return 'Customer Details';
     if (path.startsWith('/riders/')) return 'Rider Details';
-    const found = Object.keys(pageTitles).find((k) => (k === '/' ? path === '/' : path.startsWith(k)));
+    const found = Object.keys(pageTitles).find((k) => path === k || path.startsWith(k + '/'));
     return found ? pageTitles[found] : 'Pure Water Management';
   }, [pathname]);
 
@@ -216,7 +216,7 @@ export default function Topbar({ onMenuClick, onToggleTheme, mode, onResetDemo }
             <ListItemIcon><RestartAltRoundedIcon fontSize="small" /></ListItemIcon>
             Reset Demo Data
           </MenuItem>}
-          <MenuItem onClick={() => { setAnchorEl(null); router.push('/'); }}>
+          <MenuItem onClick={() => { setAnchorEl(null); router.push('/dashboard'); }}>
             <ListItemIcon><PersonOutlineRoundedIcon fontSize="small" /></ListItemIcon>
             Admin Profile
           </MenuItem>

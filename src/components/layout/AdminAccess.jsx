@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { WaterDropRoundedIcon } from '../tailwind/icons';
 
 export default function AdminAccess({ screen, setupAvailable, busy, error, authenticate }) {
@@ -24,6 +25,7 @@ export default function AdminAccess({ screen, setupAvailable, busy, error, authe
               {setupAvailable && <label className="text-sm font-semibold">Admin setup key<input className="water-auth-input" name="setupKey" type="password" autoComplete="off" required /></label>}
               <button className="water-auth-submit mt-1 px-4" disabled={busy}>{busy ? 'Please wait.' : setupAvailable ? 'Create admin' : 'Sign in'}</button>
             </form>}
+          <Link href="/" className="mt-4 inline-flex min-h-11 items-center font-semibold text-[#096c67] hover:underline">Back to home</Link>
           {error && <p className="mt-4 rounded-lg bg-rose-50 p-3 text-sm text-rose-900" role="alert">{error}</p>}
         </section>
       </div>
