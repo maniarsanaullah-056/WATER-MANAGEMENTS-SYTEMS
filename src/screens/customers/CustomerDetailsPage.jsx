@@ -39,7 +39,9 @@ export default function CustomerDetailsPage() {
       entries.push({ date: d.date, description: `Delivery ${d.id} (${d.qty19}x19L, ${d.qty12}x12L)`, debit: Number(d.totalAmount || 0), credit: 0, ref: d.id });
     });
     payments.filter((p) => p.customerId === id).forEach((p) => {
-      entries.push({ date: p.date, description: `Payment ${p.id} (${p.method})`, debit: 0, credit: Number(p.amount || 0), ref: p.id });
+      const amount = Number(p.amount || 0);
+      const isRefund = amount < 0;
+      entries.push({ date: p.date, description: (isRefund ? 'Refund ' : 'Payment ') + p.id + ' (' + p.method + ')', debit: isRefund ? -amount : 0, credit: isRefund ? 0 : amount, ref: p.reference || p.id });
     });
 
     entries.sort((a, b) => dayjs(a.date).valueOf() - dayjs(b.date).valueOf());
@@ -78,7 +80,7 @@ export default function CustomerDetailsPage() {
           <StatCard title="Total Billed" value={formatCurrency(billed)} subtitle={`Paid: ${formatCurrency(paid)}`} icon={<ReceiptLongRoundedIcon />} color="secondary" />
         </Grid>
         <Grid size={{ xs: 12, md: 4, xl: 3 }}>
-          <StatCard title="Outstanding Balance" value={formatCurrency(balance)} subtitle={balance > 0 ? 'Amount due from customer' : balance < 0 ? 'Advance balance' : 'No dues'} icon={<AccountBalanceWalletRoundedIcon />} color={balance > 0 ? 'warning' : 'success'} />
+          <StatCard title={balance < 0 ? "Available Credit" : "Outstanding Balance"} value={formatCurrency(Math.abs(balance))} subtitle={balance > 0 ? 'Amount due from customer' : balance < 0 ? 'Advance balance' : 'No dues'} icon={<AccountBalanceWalletRoundedIcon />} color={balance > 0 ? 'warning' : 'success'} />
         </Grid>
       </Grid>
 
@@ -135,8 +137,8 @@ export default function CustomerDetailsPage() {
                         <TableCell align="right">{d.emptyReturn19}</TableCell>
                         <TableCell align="right">{d.emptyReturn12}</TableCell>
                         <TableCell align="right">{d.totalLitres} L</TableCell>
-                        <TableCell align="right">{formatCurrency(d.totalAmount)}</TableCell>
-                        <TableCell><StatusChip status={d.status} /></TableCell>
+                        <TableCell align="right">{formatCurrency(d.totalAmount)}{d.creditApplied > 0 && <small className="block text-[var(--water-muted)]">Prior credit {formatCurrency(d.creditApplied)} · Bill after credit {formatCurrency(d.amountDueAfterCredit)}</small>}</TableCell>
+                        <TableCell><StatusChip status={d.voidedAt ? "Voided" : d.status} /></TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -167,7 +169,7 @@ export default function CustomerDetailsPage() {
                     ) : customerPayments.map((p) => (
                       <TableRow key={p.id} hover>
                         <TableCell>{formatDate(p.date)}</TableCell>
-                        <TableCell>{p.method}</TableCell>
+                        <TableCell>{Number(p.amount) < 0 ? "Refund · " + p.method : p.method}</TableCell>
                         <TableCell align="right" sx={{ fontWeight: 600, color: 'success.main' }}>{formatCurrency(p.amount)}</TableCell>
                         <TableCell>{p.reference || '-'}</TableCell>
                       </TableRow>

@@ -8,6 +8,7 @@ const map = {
   Assigned: { color: 'info' },
   'In Progress': { color: 'secondary' },
   Cancelled: { color: 'error' },
+  Voided: { color: 'error' },
   Paid: { color: 'success' },
   Partial: { color: 'warning' },
   Unpaid: { color: 'error' },

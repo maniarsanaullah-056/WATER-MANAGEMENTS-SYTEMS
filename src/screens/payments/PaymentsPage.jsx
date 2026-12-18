@@ -16,11 +16,13 @@ import { formatCurrency, formatDate } from '../../utils/formatters';
 import { getCustomerBalance } from '../../utils/calculations';
 import { validatePayment, hasErrors } from '../../utils/validators';
 import dayjs from 'dayjs';
+import RefundDialog from './RefundDialog';
+import { createPaymentReference } from '../../utils/id';
 
 const emptyForm = { customerId: '', date: dayjs().format('YYYY-MM-DD'), amount: '', method: 'Cash', receivedBy: 'Admin', receivedByRiderId: '', notes: '' };
 
 export default function PaymentsPage() {
-  const { customers, riders, payments, deliveries, addPayment, updatePayment, deletePayment } = useAppData();
+  const { customers, riders, payments, deliveries, settings, addPayment, updatePayment, deletePayment, recordRefund } = useAppData();
   const [search, setSearch] = useState('');
   const [methodFilter, setMethodFilter] = useState('all');
   const [customerFilter, setCustomerFilter] = useState('all');
@@ -30,6 +32,10 @@ export default function PaymentsPage() {
   const [editing, setEditing] = useState(null);
   const [viewing, setViewing] = useState(null);
   const [savedReference, setSavedReference] = useState('');
+  const [refundOpen, setRefundOpen] = useState(false);
+  const [refundReference, setRefundReference] = useState('');
+  const [showAllCustomers, setShowAllCustomers] = useState(false);
+
   const [form, setForm] = useState(emptyForm);
   const [errors, setErrors] = useState({});
   const [confirm, setConfirm] = useState(null);
@@ -52,11 +58,25 @@ export default function PaymentsPage() {
   const paged = rows.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage);
   const totalCollected = rows.reduce((s, p) => s + Number(p.amount || 0), 0);
 
-  const openAdd = () => { setEditing(null); setForm(emptyForm); setErrors({}); setDialogOpen(true); };
-  const openEdit = (p) => { setEditing(p); setForm({ customerId: p.customerId, date: p.date, amount: p.amount, method: p.method, receivedBy: p.receivedBy || 'Admin', receivedByRiderId: p.receivedByRiderId || '', notes: p.notes || '' }); setErrors({}); setDialogOpen(true); };
+  const canShowReference = !editing && Boolean(form.customerId) && Number.isFinite(Number(form.amount)) && Number(form.amount) > 0;
+  const draftReference = canShowReference ? createPaymentReference(payments, settings.paymentReferenceHistory) : '';
+  const openAdd = () => { setEditing(null); setShowAllCustomers(false); setForm(emptyForm); setErrors({}); setDialogOpen(true); };
+  const openEdit = (p) => { setEditing(p); setShowAllCustomers(false); setForm({ customerId: p.customerId, date: p.date, amount: p.amount, method: p.method, receivedBy: p.receivedBy || 'Admin', receivedByRiderId: p.receivedByRiderId || '', notes: p.notes || '' }); setErrors({}); setDialogOpen(true); };
+
+  const paymentCustomers = useMemo(() => customers.map((customer) => ({ customer, balance: getCustomerBalance(customer, deliveries, payments) })), [customers, deliveries, payments]);
+  const hasDue = (balance) => Math.round(balance * 100) > 0;
+  const dueCustomers = paymentCustomers.filter(({ customer, balance }) => hasDue(balance) || customer.id === editing?.customerId);
+  const customerOptions = showAllCustomers ? paymentCustomers : dueCustomers;
+  const toggleCustomerScope = () => {
+    if (showAllCustomers && form.customerId && !dueCustomers.some(({ customer }) => customer.id === form.customerId)) {
+      setForm((previous) => ({ ...previous, customerId: '' }));
+    }
+    setShowAllCustomers(!showAllCustomers);
+  };
 
   const handleSave = () => {
     const e = validatePayment(form);
+    if (form.customerId && !customerOptions.some(({ customer }) => customer.id === form.customerId)) e.customerId = 'Choose a customer from the list.';
     if (form.receivedBy === "Rider" && !riders.some((r) => r.id === form.receivedByRiderId)) e.receivedByRiderId = "Select the rider who received the payment.";
     setErrors(e);
     if (hasErrors(e)) return;
@@ -64,19 +84,23 @@ export default function PaymentsPage() {
     if (editing) {
       updatePayment(editing.id, payload);
     } else {
-      const payment = addPayment(payload);
+      const payment = addPayment({ ...payload, reference: draftReference });
+      if (!payment) { setErrors({ reference: 'All four-digit references have been used.' }); return; }
+      setRefundReference("");
       setSavedReference(payment.reference);
     }
     setDialogOpen(false);
   };
 
-  const selectedCustomer = customers.find((c) => c.id === form.customerId);
-  const selectedBalance = selectedCustomer ? getCustomerBalance(selectedCustomer, deliveries, payments) : 0;
+  const selectedAccount = paymentCustomers.find(({ customer }) => customer.id === form.customerId);
+  const selectedBalance = selectedAccount?.balance ?? 0;
+  const customerHint = selectedAccount ? (hasDue(selectedBalance) ? 'Outstanding: ' + formatCurrency(selectedBalance) : selectedBalance < 0 ? 'Credit: ' + formatCurrency(-selectedBalance) : 'No outstanding balance') : customerOptions.length ? '' : showAllCustomers ? 'Add a customer first from Customers.' : 'No outstanding payments. Use Show all customers for a new or advance payment.';
 
   return (
     <Box>
-      <PageHeader title="Payments" subtitle="Record customer payments, track collections and manage outstanding balances." action={<Button variant="contained" startIcon={<AddRoundedIcon />} onClick={openAdd}>Record Payment</Button>} />
+      <PageHeader title="Payments" subtitle="Record customer payments, track collections and manage outstanding balances." action={<div className="flex flex-wrap gap-2"><Button variant="outlined" onClick={() => setRefundOpen(true)}>Record Refund</Button><Button variant="contained" startIcon={<AddRoundedIcon />} onClick={openAdd}>Record Payment</Button></div>} />
 
+      {refundReference && <p role="status" className="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-950">Refund recorded. Reference: <strong>{refundReference}</strong></p>}
       {savedReference && <p role="status" className="mb-4 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">Payment recorded. Reference: <strong>{savedReference}</strong></p>}
 
       <Grid container spacing={2.25} sx={{ mb: 2.5 }}>
@@ -112,13 +136,13 @@ export default function PaymentsPage() {
                     <TableCell sx={{ fontWeight: 600 }}>{p.id}</TableCell>
                     <TableCell>{formatDate(p.date)}</TableCell>
                     <TableCell>{c?.name || '-'}</TableCell>
-                    <TableCell>{p.method}</TableCell>
+                    <TableCell>{Number(p.amount) < 0 ? "Refund · " + p.method : p.method}</TableCell>
                     <TableCell>{p.reference || '-'}</TableCell>
                     <TableCell>{p.receivedBy === 'Rider' ? (riders.find((r) => r.id === p.receivedByRiderId)?.name || 'Rider') : 'Admin'}</TableCell>
                     <TableCell align="right" sx={{ fontWeight: 700, color: 'success.main' }}>{formatCurrency(p.amount)}</TableCell>
                     <TableCell align="right">
                       <Tooltip title="View"><IconButton size="small" onClick={() => setViewing(p)}><VisibilityRoundedIcon fontSize="small" /></IconButton></Tooltip>
-                      {!p.pickupId && <><Tooltip title="Edit"><IconButton size="small" onClick={() => openEdit(p)}><EditRoundedIcon fontSize="small" /></IconButton></Tooltip>
+                      {!p.pickupId && !p.kind && <><Tooltip title="Edit"><IconButton size="small" onClick={() => openEdit(p)}><EditRoundedIcon fontSize="small" /></IconButton></Tooltip>
                       <Tooltip title="Delete"><IconButton size="small" color="error" onClick={() => setConfirm(p)}><DeleteOutlineRoundedIcon fontSize="small" /></IconButton></Tooltip></>}
                     </TableCell>
                   </TableRow>
@@ -135,14 +159,19 @@ export default function PaymentsPage() {
         <DialogContent dividers>
           <Grid container spacing={2} sx={{ mt: 0.25 }}>
             <Grid size={{ xs: 12 }}>
-              <TextField select label="Customer" fullWidth value={form.customerId} onChange={(e) => setForm({ ...form, customerId: e.target.value })} error={!!errors.customerId} helperText={errors.customerId || (selectedCustomer ? `Current outstanding: ${formatCurrency(selectedBalance)}` : '')}>
-                {customers.map((c) => <MenuItem key={c.id} value={c.id}>{c.name} ({c.id})</MenuItem>)}
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-[var(--water-muted)]">{showAllCustomers ? 'All customers' : 'Outstanding payments only'}</span>
+                <Button size="small" variant="outlined" onClick={toggleCustomerScope}>{showAllCustomers ? 'Show outstanding only' : 'Show all customers'}</Button>
+              </div>
+              <TextField select label="Customer" fullWidth value={form.customerId} onChange={(e) => setForm({ ...form, customerId: e.target.value })} error={!!errors.customerId} helperText={errors.customerId || customerHint}>
+                <MenuItem value="">Select customer</MenuItem>
+                {customerOptions.map(({ customer, balance }) => <MenuItem key={customer.id} value={customer.id}>{customer.name} ({customer.id}){hasDue(balance) ? ' · Due ' + formatCurrency(balance) : ''}</MenuItem>)}
               </TextField>
             </Grid>
             <Grid size={{ xs: 12, sm: 6 }}><TextField label="Payment Date" type="date" fullWidth value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} InputLabelProps={{ shrink: true }} error={!!errors.date} helperText={errors.date} /></Grid>
             <Grid size={{ xs: 12, sm: 6 }}><TextField label="Amount (Rs.)" type="number" fullWidth value={form.amount} onChange={(e) => setForm({ ...form, amount: e.target.value })} error={!!errors.amount} helperText={errors.amount} /></Grid>
             <Grid size={{ xs: 12, sm: 6 }}><TextField select label="Payment Method" fullWidth value={form.method} onChange={(e) => setForm({ ...form, method: e.target.value })} error={!!errors.method} helperText={errors.method}>{['Cash','Bank Transfer','Online Transfer','Easypaisa','JazzCash'].map((m) => <MenuItem key={m} value={m}>{m}</MenuItem>)}</TextField></Grid>
-            <Grid size={{ xs: 12, sm: 6 }}><TextField label="Reference Number" fullWidth value={editing?.reference || (editing ? "No reference on this older payment" : "Generated when saved")} inputProps={{ readOnly: true }} helperText="This reference is assigned by the app." /></Grid>
+            <Grid size={{ xs: 12, sm: 6 }}><TextField label="Reference Number" fullWidth value={editing ? (editing.reference || "") : draftReference} inputProps={{ readOnly: true }} error={!!errors.reference} helperText={errors.reference || (editing ? "Existing references cannot be changed." : canShowReference && !draftReference ? "All four-digit references have been used." : "Appears after selecting a customer and entering an amount.")} /></Grid>
             <Grid size={{ xs: 12, sm: 6 }}><TextField select label="Received By" fullWidth value={form.receivedBy} onChange={(e) => setForm({ ...form, receivedBy: e.target.value })}><MenuItem value="Admin">Admin</MenuItem><MenuItem value="Rider">Rider</MenuItem></TextField></Grid>
             {form.receivedBy === 'Rider' && (
               <Grid size={{ xs: 12, sm: 6 }}><TextField select label="Rider" fullWidth error={!!errors.receivedByRiderId} helperText={errors.receivedByRiderId} value={form.receivedByRiderId} onChange={(e) => setForm({ ...form, receivedByRiderId: e.target.value })}><MenuItem value="">Select rider</MenuItem>{riders.map((r) => <MenuItem key={r.id} value={r.id}>{r.name}</MenuItem>)}</TextField></Grid>
@@ -168,6 +197,7 @@ export default function PaymentsPage() {
         <DialogActions sx={{ px: 3, py: 2 }}><Button onClick={() => setViewing(null)}>Close</Button></DialogActions>
       </Dialog>
 
+      <RefundDialog open={refundOpen} onClose={() => setRefundOpen(false)} accounts={paymentCustomers} recordRefund={recordRefund} onSaved={(payment) => { setSavedReference(""); setRefundReference(payment.reference); }} />
       <ConfirmDialog open={Boolean(confirm)} title="Delete Payment" message={confirm ? `Delete payment ${confirm.id}? The customer balance will be recalculated automatically.` : ''} onClose={() => setConfirm(null)} onConfirm={() => { deletePayment(confirm.id); setConfirm(null); }} />
     </Box>
   );

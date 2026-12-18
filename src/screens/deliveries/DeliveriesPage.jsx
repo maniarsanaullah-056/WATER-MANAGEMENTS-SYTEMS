@@ -19,6 +19,8 @@ import { formatCurrency, formatDate, formatDateTime } from '../../utils/formatte
 import { calcDeliveryAmount, calcLitres } from '../../utils/calculations';
 import { validateDelivery, hasErrors } from '../../utils/validators';
 import dayjs from 'dayjs';
+import { applyCustomerCredit } from '../../utils/waterAccounting';
+import { getCustomerBalance } from '../../utils/calculations';
 
 const emptyForm = (settings) => ({
   customerId: '',
@@ -94,11 +96,14 @@ export default function DeliveriesPage({ initialDate = '', initialOpenCreate = f
 
   const totalLitres = calcLitres(form.qty19, form.qty12);
   const totalAmount = calcDeliveryAmount(form);
+  const orderCustomer = customers.find((c) => c.id === form.customerId);
+  const previewCredit = applyCustomerCredit(totalAmount, orderCustomer ? getCustomerBalance(orderCustomer, deliveries, payments) : 0);
 
   const handleSave = () => {
     const e = validateDelivery(form);
     setErrors(e);
     if (hasErrors(e)) return;
+    if (!dayjs(form.date).isValid()) { window.alert("Enter a valid delivery date."); return; }
     const payload = { ...form, date: dayjs(form.date).toISOString() };
     const result = editing ? updateDelivery(editing.id, payload) : addDelivery(payload);
     if (!result.ok) { window.alert(result.message); return; }
@@ -187,7 +192,7 @@ export default function DeliveriesPage({ initialDate = '', initialOpenCreate = f
                     <TableCell><StatusChip status={d.status} /></TableCell>
                     <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
                       <Tooltip title="View"><IconButton size="small" onClick={() => setViewing(d)}><VisibilityRoundedIcon fontSize="small" /></IconButton></Tooltip>
-                      {d.fulfillment !== "Pickup" && <><Tooltip title="Edit"><IconButton size="small" onClick={() => openEdit(d)}><EditRoundedIcon fontSize="small" /></IconButton></Tooltip>
+                      {d.fulfillment !== "Pickup" && d.status !== "Delivered" && <><Tooltip title="Edit"><IconButton size="small" onClick={() => openEdit(d)}><EditRoundedIcon fontSize="small" /></IconButton></Tooltip>
                       <Tooltip title="Delete"><IconButton size="small" color="error" onClick={() => setConfirm(d)}><DeleteOutlineRoundedIcon fontSize="small" /></IconButton></Tooltip></>}
                     </TableCell>
                   </TableRow>
@@ -247,6 +252,7 @@ export default function DeliveriesPage({ initialDate = '', initialOpenCreate = f
             </Grid>
           </Grid>
         </DialogContent>
+        {previewCredit.creditApplied > 0 && <p className="px-5 pb-3 text-sm text-[var(--water-muted)]">Available advance applied on completion: {formatCurrency(previewCredit.creditApplied)}. Bill after credit: {formatCurrency(previewCredit.amountDueAfterCredit)}.</p>}
         <DialogActions sx={{ px: 3, py: 2 }}>
           <Button onClick={() => setDialogOpen(false)} color="inherit">Cancel</Button>
           <Button variant="contained" onClick={handleSave}>{editing ? 'Save Changes' : 'Create Delivery'}</Button>
@@ -269,7 +275,8 @@ export default function DeliveriesPage({ initialDate = '', initialOpenCreate = f
                 ['Unit Prices', `19L: ${formatCurrency(viewing.price19)} • 12L: ${formatCurrency(viewing.price12)}`],
                 ['Delivery / Extra Charges', `${formatCurrency(viewing.deliveryCharges)} / ${formatCurrency(viewing.additionalCharges)}`],
                 ['Total Amount', formatCurrency(viewing.totalAmount)],
-                ['Status', viewing.status],
+                ...(viewing.creditApplied > 0 ? [['Previous credit applied', formatCurrency(viewing.creditApplied)], ['Bill after credit', formatCurrency(viewing.amountDueAfterCredit)]] : []),
+                ['Status', viewing.voidedAt ? 'Voided' : viewing.status],
                 ['Notes', viewing.notes || '-'],
               ].map(([k, v]) => (
                 <Box key={k} sx={{ display: 'flex', justifyContent: 'space-between', gap: 2, borderBottom: '1px solid', borderColor: 'divider', pb: 1 }}>
@@ -278,9 +285,9 @@ export default function DeliveriesPage({ initialDate = '', initialOpenCreate = f
                 </Box>
               ))}
               <Box sx={{ pt: 1 }}>
-                <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>Quick status update</Typography>
+                <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>{viewing.status === "Delivered" ? "Completed delivery is locked" : "Quick status update"}</Typography>
                 <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
-                  {(viewing.fulfillment === 'Pickup' ? [] : ['Pending', 'Assigned', 'In Progress', 'Delivered', 'Cancelled']).map((s) => (
+                  {(viewing.fulfillment === 'Pickup' || viewing.status === 'Delivered' ? [] : ['Pending', 'Assigned', 'In Progress', 'Delivered', 'Cancelled']).map((s) => (
                     <Button key={s} size="small" variant={viewing.status === s ? 'contained' : 'outlined'} onClick={() => { const result = updateDeliveryStatus(viewing.id, s); if (!result.ok) { window.alert(result.message); return; } setViewing(result.delivery); }}>{s}</Button>
                   ))}
                 </Stack>

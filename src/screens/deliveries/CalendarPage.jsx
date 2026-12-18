@@ -50,7 +50,7 @@ export default function CalendarPage() {
                   {rows.map((d) => <Box key={d.id} sx={{ bgcolor: 'action.hover', borderRadius: 1, p: 0.5 }}>
                     <Typography variant="caption" display="block">{dayjs(d.date).format('h:mm A')} · {customers.find((c) => c.id === d.customerId)?.name || d.id}</Typography>
                     <Typography variant="caption" color="text.secondary" display="block">{d.fulfillment === 'Pickup' ? 'Customer pickup' : riders.find((r) => r.id === d.riderId)?.name || 'Unassigned'}</Typography>
-                    <StatusChip status={d.status} />
+                    <StatusChip status={d.voidedAt ? "Voided" : d.status} />
                   </Box>)}
                   {rows.length > 0 && <Chip size="small" label="Open deliveries" onClick={() => router.push('/deliveries?date=' + key)} />}
                 </Stack>

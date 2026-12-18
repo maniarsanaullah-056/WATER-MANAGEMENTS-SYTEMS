@@ -20,6 +20,8 @@ import {
   ResponsiveContainer, LineChart, Line, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, PieChart, Pie, Cell,
 } from 'recharts';
 import dayjs from 'dayjs';
+import CollectionBreakdown from '../../components/common/CollectionBreakdown';
+import { summarizePaymentChannels } from '../../utils/paymentChannels';
 import PageHeader from '../../components/common/PageHeader';
 import StatCard from '../../components/common/StatCard';
 import StatusChip from '../../components/common/StatusChip';
@@ -50,6 +52,8 @@ export default function DashboardPage() {
   );
   const filteredPayments = useMemo(() => payments.filter((p) => inDateRange(p.date, range.start, range.end)), [payments, range]);
   const filteredExpenses = useMemo(() => expenses.filter((e) => inDateRange(e.date, range.start, range.end)), [expenses, range]);
+
+  const channelSummary = useMemo(() => summarizePaymentChannels(filteredPayments, filteredExpenses), [filteredPayments, filteredExpenses]);
 
   const periodPickups = filteredCompleted.filter((d) => d.fulfillment === 'Pickup');
   const pickup12 = sum(periodPickups, (d) => d.qty12);
@@ -153,9 +157,10 @@ export default function DashboardPage() {
     { title: '12L Cans Delivered', value: formatNumber(stats.delivered12), subtitle: 'In selected period', icon: <WaterDropRoundedIcon />, color: 'info' },
     { title: 'Empty Cans Returned', value: formatNumber(stats.emptyReturned19 + stats.emptyReturned12), subtitle: `19L: ${stats.emptyReturned19} • 12L: ${stats.emptyReturned12}`, icon: <Inventory2RoundedIcon />, color: 'secondary' },
     { title: 'Total Litres Supplied', value: `${formatNumber(stats.totalLitres)} L`, subtitle: 'Delivered volume', icon: <WaterDropRoundedIcon />, color: 'info' },
-    { title: "Today's / Period Collection", value: formatCurrency(stats.collection), subtitle: 'Payments received', icon: <PaymentsRoundedIcon />, color: 'success', onClick: '/payments' },
-    { title: 'Outstanding Balance', value: formatCurrency(stats.outstanding), subtitle: 'Total receivables', icon: <AccountBalanceWalletRoundedIcon />, color: 'warning' },
-    { title: 'Revenue', value: formatCurrency(stats.revenue), subtitle: 'Completed delivery sales', icon: <TrendingUpRoundedIcon />, color: 'primary' },
+    { title: 'Total Collection', value: formatCurrency(channelSummary.collected), subtitle: 'After refunds', icon: <PaymentsRoundedIcon />, color: 'success', onClick: '/payments' },
+    { title: 'Total Refunds', value: formatCurrency(channelSummary.refunded), subtitle: 'Money returned in selected period', icon: <ReceiptLongRoundedIcon />, color: 'warning', onClick: '/payments' },
+    { title: 'Outstanding Balance', value: formatCurrency(stats.outstanding), subtitle: 'All-time receivables', icon: <AccountBalanceWalletRoundedIcon />, color: 'warning' },
+    { title: 'Billed Revenue', value: formatCurrency(stats.revenue), subtitle: 'Completed deliveries and pickups', icon: <TrendingUpRoundedIcon />, color: 'primary' },
     { title: 'Expenses', value: formatCurrency(stats.expenses), subtitle: 'Period expenses', icon: <ReceiptLongRoundedIcon />, color: 'error', onClick: '/expenses' },
     { title: 'Net Profit', value: formatCurrency(stats.netProfit), subtitle: 'Revenue minus expenses', icon: <SavingsRoundedIcon />, color: stats.netProfit >= 0 ? 'success' : 'error', onClick: '/reports' },
   ];
@@ -199,6 +204,8 @@ export default function DashboardPage() {
           </Stack>
         </CardContent>
       </Card>
+
+      <CollectionBreakdown summary={channelSummary} />
 
       <section className="mb-5 rounded-2xl border border-[var(--water-border)] bg-[var(--water-paper)] p-4" aria-label="Customer pickups">
         <h2 className="mb-3 text-lg font-bold">Customer pickups · selected period</h2>

@@ -137,7 +137,7 @@ export default function RidersPage() {
           <Button variant="contained" onClick={handleSave}>{editing ? 'Save Changes' : 'Add Rider'}</Button>
         </DialogActions>
       </Dialog>
-      <ConfirmDialog open={Boolean(confirm)} title="Delete Rider" message={confirm ? `Delete ${confirm.name}? This is only allowed when the rider has no delivery records.` : ''} onClose={() => setConfirm(null)} onConfirm={handleDelete} />
+      <ConfirmDialog open={Boolean(confirm)} title="Delete Rider" message={confirm ? `Delete ${confirm.name}? This is only allowed when the rider has no delivery or payment records.` : ''} onClose={() => setConfirm(null)} onConfirm={handleDelete} />
     </Box>
   );
 }

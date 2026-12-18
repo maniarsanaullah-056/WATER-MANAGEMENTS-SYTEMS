@@ -4,6 +4,8 @@ import {
 } from '../../components/tailwind/ui';
 import { PrintRoundedIcon } from '../../components/tailwind/icons';
 import { DownloadRoundedIcon } from '../../components/tailwind/icons';
+import CollectionBreakdown from '../../components/common/CollectionBreakdown';
+import { summarizePaymentChannels } from '../../utils/paymentChannels';
 import PageHeader from '../../components/common/PageHeader';
 import { useAppData } from '../../context/AppDataContext';
 import { formatCurrency, formatDate, formatNumber } from '../../utils/formatters';
@@ -50,10 +52,12 @@ export default function ReportsPage() {
     amount: sum(completed, (d) => d.totalAmount),
   };
 
+  const channelSummary = useMemo(() => summarizePaymentChannels(filteredPayments, filteredExpenses), [filteredPayments, filteredExpenses]);
+
   const financial = {
     revenue: sum(completed, (d) => d.totalAmount),
-    collection: sum(filteredPayments, (p) => p.amount),
-    expenses: sum(filteredExpenses, (e) => e.amount),
+    collection: channelSummary.collected,
+    expenses: channelSummary.spent,
   };
   financial.profit = financial.revenue - financial.expenses;
   financial.outstanding = customers.reduce((acc, c) => { const b = getCustomerBalance(c, deliveries, payments); return acc + (b > 0 ? b : 0); }, 0);
@@ -75,7 +79,15 @@ export default function ReportsPage() {
     } else if (tab === 1) {
       downloadCSV('financial-report.csv', [
         { metric: 'Revenue (Completed Deliveries)', amount: financial.revenue },
-        { metric: 'Cash Collected', amount: financial.collection },
+        { metric: 'Total Collection', amount: financial.collection },
+        { metric: 'Refunds Paid', amount: channelSummary.refunded },
+        { metric: 'Net Money Movement', amount: channelSummary.movement },
+        ...channelSummary.channels.flatMap((c) => [
+          { metric: c.label + ' Collected', amount: c.collected },
+          { metric: c.label + ' Refunds Paid', amount: c.refunded },
+          { metric: c.label + ' Expenses Paid', amount: c.spent },
+          { metric: c.label + ' Net Movement', amount: c.movement },
+        ]),
         { metric: 'Outstanding Receivables', amount: financial.outstanding },
         { metric: 'Expenses', amount: financial.expenses },
         { metric: 'Net Profit', amount: financial.profit },
@@ -178,14 +190,15 @@ export default function ReportsPage() {
             </Box>
           )}
 
-          {tab === 1 && (
+          {tab === 1 && <CollectionBreakdown summary={channelSummary} />}
+        {tab === 1 && (
             <Box>
               <Typography variant="h6" sx={{ mb: 2 }}>Financial Report</Typography>
               <Grid container spacing={2}>
                 <Grid size={{ xs: 12, md: 6 }}>
                   <Card variant="outlined"><CardContent>
                     <Typography variant="subtitle1" sx={{ mb: 1.5 }}>Profit & Loss Summary</Typography>
-                    {[['Revenue (Completed Deliveries)', financial.revenue], ['Cash Collected (Payments)', financial.collection], ['Outstanding Receivables', financial.outstanding], ['Expenses', financial.expenses], ['Net Profit', financial.profit]].map(([k,v]) => (
+                    {[['Revenue (Completed Deliveries)', financial.revenue], ['Total Collection', financial.collection], ['Outstanding Receivables', financial.outstanding], ['Expenses', financial.expenses], ['Net Profit', financial.profit]].map(([k,v]) => (
                       <Box key={k} sx={{ display:'flex', justifyContent:'space-between', py: 1, borderBottom:'1px solid', borderColor:'divider' }}>
                         <Typography variant="body2">{k}</Typography>
                         <Typography variant="body2" sx={{ fontWeight: 700, color: k === 'Expenses' ? 'error.main' : k === 'Net Profit' ? (v >= 0 ? 'success.main' : 'error.main') : 'text.primary' }}>{formatCurrency(v)}</Typography>

@@ -50,7 +50,7 @@ export default function RiderDetailsPage() {
         <Grid size={{ xs: 12, sm: 6, xl: 3 }}><StatCard title="Assigned / Pending" value={formatNumber(stats.assignedCount)} subtitle="Deliveries not completed" icon={<LocalShippingRoundedIcon />} color="info" /></Grid>
         <Grid size={{ xs: 12, sm: 6, xl: 3 }}><StatCard title="Completed Deliveries" value={formatNumber(stats.completedCount)} subtitle="Successfully delivered" icon={<LocalShippingRoundedIcon />} color="success" /></Grid>
         <Grid size={{ xs: 12, sm: 6, xl: 3 }}><StatCard title="Cans Delivered" value={formatNumber(stats.delivered19 + stats.delivered12)} subtitle={`19L: ${stats.delivered19} • 12L: ${stats.delivered12}`} icon={<WaterDropRoundedIcon />} color="primary" /></Grid>
-        <Grid size={{ xs: 12, sm: 6, xl: 3 }}><StatCard title="Cash Collected" value={formatCurrency(stats.cashCollected)} subtitle={`Empty collected: ${stats.emptyCollected19 + stats.emptyCollected12}`} icon={<PaymentsRoundedIcon />} color="secondary" /></Grid>
+        <Grid size={{ xs: 12, sm: 6, xl: 3 }}><StatCard title="Total Collected" value={formatCurrency(stats.cashCollected)} subtitle={`Empty collected: ${stats.emptyCollected19 + stats.emptyCollected12}`} icon={<PaymentsRoundedIcon />} color="secondary" /></Grid>
       </Grid>
 
       <Grid container spacing={2.25} sx={{ mt: 0.5 }}>

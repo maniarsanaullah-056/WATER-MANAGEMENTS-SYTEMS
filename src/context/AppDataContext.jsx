@@ -2,8 +2,10 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import dayjs from 'dayjs';
 import { createDemoData } from '../data/demoData';
 import { STORAGE_KEYS, readStorage, writeStorage, resetAll, exportData, importData, ensureInitialized } from '../services/storage/storage';
-import { nextSequenceId, uid } from '../utils/id';
-import { calcDeliveryAmount, calcLitres, getCustomerBalance, getCompletedDeliveries } from '../utils/calculations';
+import { nextSequenceId, createPaymentReference, isPaymentReference } from '../utils/id';
+import { calcDeliveryAmount, calcLitres, getCustomerBalance } from '../utils/calculations';
+import { applyCustomerCredit, completionError, moneyRounded, refundAmountError, waterBusinessDay } from '../utils/waterAccounting';
+import { paymentMethods } from '../utils/paymentChannels';
 
 const AppDataContext = createContext(null);
 
@@ -86,7 +88,8 @@ export function AppDataProvider({ children }) {
   };
   const deleteRider = (id) => {
     const hasDeliveries = data.deliveries.some((d) => d.riderId === id);
-    if (hasDeliveries) return { ok: false, message: 'Cannot delete a rider with assigned deliveries. Mark as Inactive instead.' };
+    const hasCollections = data.payments.some((p) => p.receivedByRiderId === id);
+    if (hasDeliveries || hasCollections) return { ok: false, message: 'Cannot delete a rider with delivery or payment history. Mark as Inactive instead.' };
     setSlice('riders', (prev) => prev.filter((r) => r.id !== id));
     return { ok: true };
   };
@@ -127,6 +130,13 @@ export function AppDataProvider({ children }) {
   const moveDelivery = (payload, existing = null, pickup = null) => {
     const next = payload ? buildDeliveryRecord(payload, existing?.id) : null;
     if (next) next.createdAt = existing?.createdAt || new Date().toISOString();
+    if (next?.status === 'Delivered' && existing?.status !== 'Delivered') {
+      const dateError = completionError(next.date);
+      if (dateError) return { ok: false, message: dateError };
+      const customer = pickup?.customer || data.customers.find((c) => c.id === next.customerId);
+      const balance = customer ? getCustomerBalance(customer, data.deliveries, data.payments) : 0;
+      Object.assign(next, applyCustomerCredit(next.totalAmount, balance), { deliveredAt: new Date().toISOString() });
+    }
     const reserved = (d) => ['Assigned', 'In Progress'].includes(d?.status);
     const completed = (d) => d?.status === 'Delivered';
     const consumes = (d) => reserved(d) || completed(d);
@@ -178,12 +188,12 @@ export function AppDataProvider({ children }) {
       : [next, ...data.deliveries];
     setData((prev) => ({ ...prev, inventory, deliveries, stockMovements: [...movements, ...prev.stockMovements],
       customers: pickup?.customer ? [pickup.customer, ...prev.customers] : prev.customers,
-      payments: pickup?.payment ? [{ ...pickup.payment, pickupId: next.id, reference: next.id }, ...prev.payments] : prev.payments,
-      expenses: pickup?.expense ? [{ ...pickup.expense, pickupId: next.id, receiptRef: next.id }, ...prev.expenses] : prev.expenses,
+      payments: pickup?.payment ? [{ ...pickup.payment, pickupId: next.id, reference: pickup.voided ? next.id + '-VOID' : next.id }, ...prev.payments] : prev.payments,
+      expenses: pickup?.expense ? [{ ...pickup.expense, pickupId: next.id, receiptRef: pickup.voided ? next.id + '-VOID' : next.id }, ...prev.expenses] : prev.expenses,
     }));
     pushNotification({
       type: next ? 'info' : 'warning',
-      title: pickup ? 'Customer pickup recorded' : existing ? (next ? 'Delivery updated' : 'Delivery deleted') : 'Delivery created',
+      title: pickup?.voided ? 'Customer pickup voided' : pickup ? 'Customer pickup recorded' : existing ? (next ? 'Delivery updated' : 'Delivery deleted') : 'Delivery created',
       message: (next || existing).id + (next ? ' for ' + (pickup?.customer?.name || getCustomerName(next.customerId)) : ' was removed.'),
     });
     return { ok: true, delivery: next };
@@ -194,9 +204,12 @@ export function AppDataProvider({ children }) {
     const received = Number(form.receivedAmount || 0);
     const cost = Number(form.directCost || 0);
     const qty19 = Number(form.qty19 || 0), qty12 = Number(form.qty12 || 0);
-    if (![qty19, qty12].every((n) => Number.isSafeInteger(n) && n >= 0) || qty19 + qty12 === 0) return error("Enter at least one whole can.");
+    const emptyReturn19 = Number(form.emptyReturn19 || 0), emptyReturn12 = Number(form.emptyReturn12 || 0);
+    if (![qty19, qty12, emptyReturn19, emptyReturn12].every((n) => Number.isSafeInteger(n) && n >= 0) || qty19 + qty12 + emptyReturn19 + emptyReturn12 === 0) return error("Enter whole cans handed over or returned.");
+    if (qty19 + qty12 === 0 && received > 0) return error("Record payment separately for a return-only visit.");
     if (![received,cost].every((n) => Number.isFinite(n) && n >= 0 && Number.isSafeInteger(Math.round(n * 100)) && Math.abs(n * 100 - Math.round(n * 100)) < 0.000001)) return error("Enter valid non-negative amounts with at most two decimals.");
-    if (received > 0 && !["Cash", "Bank Transfer", "Online Transfer", "Easypaisa", "JazzCash"].includes(form.method)) return error("Choose a payment method.");
+    if (received > 0 && !paymentMethods.includes(form.method)) return error("Choose a payment method.");
+    if (cost > 0 && !paymentMethods.includes(form.costMethod)) return error("Choose how the pickup cost was paid.");
     const arrival = new Date(form.arrivedAt), handover = new Date(form.handedOverAt);
     if (!form.arrivedAt || !form.handedOverAt || !Number.isFinite(+arrival) || !Number.isFinite(+handover) || arrival > handover || handover.getTime() > Date.now()) return error("Enter valid times: arrival must be before or at handover, and handover cannot be in the future.");
     const now = new Date().toISOString();
@@ -210,32 +223,57 @@ export function AppDataProvider({ children }) {
     if (![price19, price12].every((n) => Number.isFinite(n) && n >= 0)) return error("Check the can prices in Settings before recording a pickup.");
     const date = handover.toISOString(), day = dayjs(handover).format("YYYY-MM-DD");
     return moveDelivery({ fulfillment: "Pickup", customerId: customer.id, riderId: "", arrivedAt: arrival.toISOString(), handedOverAt: date, date,
-      status: "Delivered", qty19, qty12, price19, price12, emptyReturn19: 0, emptyReturn12: 0, deliveryCharges: 0, additionalCharges: 0, notes: String(form.notes || "").trim() }, null, {
+      status: "Delivered", qty19, qty12, price19, price12, emptyReturn19, emptyReturn12, deliveryCharges: 0, additionalCharges: 0, notes: String(form.notes || "").trim() }, null, {
         customer: newCustomer,
         payment: received > 0 ? { id: nextSequenceId("PMT", data.payments, 4), customerId: customer.id, amount: received, date: day, method: form.method, receivedBy: "Admin", receivedByRiderId: "", notes: "Counter pickup", createdAt: now } : null,
-        expense: cost > 0 ? { id: nextSequenceId("EXP", data.expenses, 4), title: "Customer pickup cost", category: "Other", paymentMethod: "Cash", amount: cost, date: day, description: "Direct cost recorded at handover", createdAt: now } : null,
+        expense: cost > 0 ? { id: nextSequenceId("EXP", data.expenses, 4), title: "Customer pickup cost", category: "Other Expenses", paymentMethod: form.costMethod, amount: cost, date: day, description: "Direct cost recorded at handover", createdAt: now } : null,
       });
+  };
+
+  const voidPickup = (id, reason, paymentReturned) => {
+    const current = data.deliveries.find((d) => d.id === id && d.fulfillment === 'Pickup');
+    if (!current || current.status !== 'Delivered') return { ok: false, message: 'Only an active pickup can be voided.' };
+    if (waterBusinessDay(current.date) !== waterBusinessDay()) return { ok: false, message: 'Only same-day pickups can be voided here. Keep the original record for a later adjustment.' };
+    const why = String(reason || '').trim();
+    if (!why) return { ok: false, message: 'Enter a reason for the void.' };
+    const receipt = data.payments.find((p) => p.pickupId === id && p.amount > 0);
+    const cost = data.expenses.find((e) => e.pickupId === id && e.amount > 0);
+    if (receipt && !paymentReturned) return { ok: false, message: 'Confirm the received money was returned before recording a paid pickup void.' };
+    const later = (r) => r.customerId === current.customerId && Date.parse(r.createdAt || r.date) > Date.parse(current.createdAt || current.date);
+    if (data.deliveries.some((d) => d.id !== id && d.status === 'Delivered' && later(d)) || data.payments.some((p) => Number(p.amount) < 0 && later(p))) {
+      return { ok: false, message: 'This account has newer deliveries or refunds. Review them before reversing this pickup.' };
+    }
+    const now = new Date().toISOString(), date = waterBusinessDay(now);
+    return moveDelivery({ ...current, status: 'Cancelled', voidedAt: now, voidReason: why }, current, {
+      voided: true,
+      payment: receipt ? { ...receipt, id: nextSequenceId('PMT', data.payments, 4), amount: -moneyRounded(receipt.amount), date, kind: 'Pickup void refund', reversalOf: receipt.id, notes: why, createdAt: now } : null,
+      expense: cost ? { ...cost, id: nextSequenceId('EXP', data.expenses, 4), title: 'Pickup cost reversal', amount: -moneyRounded(cost.amount), date, reversalOf: cost.id, description: why, createdAt: now } : null,
+    });
   };
 
   const addDelivery = (payload) => moveDelivery(payload);
   const updateDelivery = (id, payload) => {
     const current = data.deliveries.find((d) => d.id === id);
+    if (current?.status === 'Delivered') return { ok: false, message: 'Completed deliveries are locked. Their status cannot be changed.' };
     if (current?.fulfillment === "Pickup") return { ok: false, message: "Counter pickups cannot be changed from the delivery screen." };
     return current ? moveDelivery({ ...current, ...payload }, current) : { ok: false, message: 'Delivery not found.' };
   };
   const updateDeliveryStatus = (id, status) => updateDelivery(id, { status });
   const deleteDelivery = (id) => {
     const current = data.deliveries.find((d) => d.id === id);
-    if (current?.fulfillment === "Pickup") return { ok: false, message: "Counter pickups cannot be deleted from the delivery screen." };
+    if (current?.status === 'Delivered') return { ok: false, message: 'Completed delivery history cannot be deleted.' };
+    if (current?.fulfillment === "Pickup") return { ok: false, message: "Counter pickup history cannot be deleted from the delivery screen." };
     return current ? moveDelivery(null, current) : { ok: false, message: 'Delivery not found.' };
   };
   const getCustomerName = (id) => data.customers.find((c) => c.id === id)?.name || 'Unknown';
 
   // ---------- Payments ----------
   const addPayment = (payload) => {
-    const used = new Set(data.payments.map((p) => String(p.reference || '').toUpperCase()));
-    let reference;
-    do { reference = 'PAY-' + crypto.randomUUID().replaceAll('-', '').slice(0, 10).toUpperCase(); } while (used.has(reference));
+    const history = Array.isArray(data.settings.paymentReferenceHistory) ? data.settings.paymentReferenceHistory : [];
+    const requested = String(payload.reference ?? '');
+    const isUsed = history.includes(requested) || data.payments.some((p) => String(p.reference ?? '') === requested);
+    const reference = isPaymentReference(requested) && !isUsed ? requested : createPaymentReference(data.payments, history);
+    if (!reference) return null;
     const payment = {
       ...payload,
       id: nextSequenceId('PMT', data.payments, 4),
@@ -243,15 +281,26 @@ export function AppDataProvider({ children }) {
       amount: Number(payload.amount || 0),
       createdAt: new Date().toISOString(),
     };
-    setSlice('payments', (prev) => [payment, ...prev]);
-    pushNotification({ type: 'success', title: 'Payment recorded', message: `Payment ${payment.id} recorded for ${getCustomerName(payment.customerId)}.` });
+    setData((prev) => ({ ...prev, payments: [payment, ...prev.payments], settings: { ...prev.settings, paymentReferenceHistory: [...history, reference] } }));
+    pushNotification({ type: 'success', title: payment.kind === 'Refund' ? 'Refund recorded' : 'Payment recorded', message: `Payment ${payment.id} recorded for ${getCustomerName(payment.customerId)}.` });
     return payment;
   };
+  const recordRefund = ({ customerId, amount, method, notes }) => {
+    const customer = data.customers.find((c) => c.id === customerId);
+    if (!customer) return { ok: false, message: 'Select a customer.' };
+    if (!paymentMethods.includes(method)) return { ok: false, message: 'Choose the refund payment method.' };
+    const error = refundAmountError(amount, getCustomerBalance(customer, data.deliveries, data.payments));
+    if (error) return { ok: false, message: error };
+    const payment = addPayment({ customerId, amount: -moneyRounded(amount), method, notes: String(notes || '').trim(), date: waterBusinessDay(), receivedBy: 'Admin', receivedByRiderId: '', kind: 'Refund' });
+    return payment ? { ok: true, payment } : { ok: false, message: 'All four-digit references have been used.' };
+  };
   const updatePayment = (id, payload) => {
+    if (data.payments.some((p) => p.id === id && (p.pickupId || p.kind))) return;
     setSlice('payments', (prev) => prev.map((p) => (p.id === id ? { ...p, ...payload, id, reference: p.reference, amount: Number(payload.amount || 0) } : p)));
   };
   const deletePayment = (id) => {
     const p = data.payments.find((x) => x.id === id);
+    if (p?.pickupId || p?.kind) return;
     setSlice('payments', (prev) => prev.filter((x) => x.id !== id));
     if (p) pushNotification({ type: 'warning', title: 'Payment deleted', message: `Payment ${p.id} was removed and balance will recalculate.` });
   };
@@ -263,9 +312,11 @@ export function AppDataProvider({ children }) {
     return expense;
   };
   const updateExpense = (id, payload) => {
+    if (data.expenses.some((e) => e.id === id && e.pickupId)) return;
     setSlice('expenses', (prev) => prev.map((e) => (e.id === id ? { ...e, ...payload, id, amount: Number(payload.amount || 0) } : e)));
   };
   const deleteExpense = (id) => {
+    if (data.expenses.some((e) => e.id === id && e.pickupId)) return;
     setSlice('expenses', (prev) => prev.filter((e) => e.id !== id));
   };
 
@@ -389,9 +440,9 @@ export function AppDataProvider({ children }) {
     // riders
     addRider, updateRider, deleteRider,
     // deliveries
-    addDelivery, updateDelivery, updateDeliveryStatus, deleteDelivery, recordPickup,
+    addDelivery, updateDelivery, updateDeliveryStatus, deleteDelivery, recordPickup, voidPickup,
     // payments
-    addPayment, updatePayment, deletePayment,
+    addPayment, updatePayment, deletePayment, recordRefund,
     // expenses
     addExpense, updateExpense, deleteExpense,
     // inventory

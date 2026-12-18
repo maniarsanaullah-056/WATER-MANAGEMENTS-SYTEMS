@@ -17,7 +17,7 @@ import { validateExpense, hasErrors } from '../../utils/validators';
 import dayjs from 'dayjs';
 
 const categories = ['Fuel', 'Rider Salaries', 'Vehicle Maintenance', 'Water Production', 'Electricity', 'Can Purchasing', 'Equipment', 'Office Expenses', 'Other Expenses'];
-const methods = ['Cash', 'Bank Transfer', 'Easypaisa', 'JazzCash'];
+const methods = ['Cash', 'Bank Transfer', 'Online Transfer', 'Easypaisa', 'JazzCash'];
 const emptyForm = { title: '', category: '', amount: '', date: dayjs().format('YYYY-MM-DD'), paymentMethod: 'Cash', description: '', receiptRef: '' };
 
 export default function ExpensesPage() {
@@ -97,8 +97,8 @@ export default function ExpensesPage() {
                   <TableCell align="right" sx={{ fontWeight: 700, color: 'error.main' }}>{formatCurrency(e.amount)}</TableCell>
                   <TableCell align="right">
                     <Tooltip title="View"><IconButton size="small" onClick={() => setViewing(e)}><VisibilityRoundedIcon fontSize="small" /></IconButton></Tooltip>
-                    <Tooltip title="Edit"><IconButton size="small" onClick={() => openEdit(e)}><EditRoundedIcon fontSize="small" /></IconButton></Tooltip>
-                    <Tooltip title="Delete"><IconButton size="small" color="error" onClick={() => setConfirm(e)}><DeleteOutlineRoundedIcon fontSize="small" /></IconButton></Tooltip>
+                    {!e.pickupId && <><Tooltip title="Edit"><IconButton size="small" onClick={() => openEdit(e)}><EditRoundedIcon fontSize="small" /></IconButton></Tooltip>
+                    <Tooltip title="Delete"><IconButton size="small" color="error" onClick={() => setConfirm(e)}><DeleteOutlineRoundedIcon fontSize="small" /></IconButton></Tooltip></>}
                   </TableCell>
                 </TableRow>
               ))}
