@@ -40,7 +40,7 @@ export default function DashboardLayout({ onToggleTheme, mode, onResetDemo, chil
           mode={mode}
           onResetDemo={onResetDemo}
         />
-        <Box sx={{ p: { xs: 2, sm: 2.5, md: 3 }, flexGrow: 1, minWidth: 0 }}>
+        <Box className="water-app-content" sx={{ p: { xs: 2, sm: 2.5, md: 3 }, flexGrow: 1, minWidth: 0 }}>
           {children}
         </Box>
       </Box>

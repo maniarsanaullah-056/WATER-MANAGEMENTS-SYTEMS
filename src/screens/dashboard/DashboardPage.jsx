@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import {
   Box, Card, CardContent, Grid, Typography, Button, Stack, ToggleButtonGroup, ToggleButton,
   Table, TableBody, TableCell, TableHead, TableRow, TextField, Divider, Chip, alpha,
@@ -165,14 +166,21 @@ export default function DashboardPage() {
     { title: 'Net Profit', value: formatCurrency(stats.netProfit), subtitle: 'Revenue minus expenses', icon: <SavingsRoundedIcon />, color: stats.netProfit >= 0 ? 'success' : 'error', onClick: '/reports' },
   ];
 
+  const keyMetrics = ['Total Collection', 'Billed Revenue', 'Net Profit', "Today's Deliveries"];
+  const primaryCards = keyMetrics.map((title) => statCards.find((card) => card.title === title));
+  const otherCards = statCards.filter((card) => !keyMetrics.includes(card.title));
+  const renderStat = (card) => card.onClick
+    ? <Link href={card.onClick} className="water-metric-link"><StatCard {...card} /></Link>
+    : <StatCard {...card} />;
+
   return (
     <Box>
       <PageHeader
-        title="Business Overview"
+        title="Business Overview" eyebrow="Operations dashboard" featured
         subtitle={`Track deliveries, collections, inventory and profitability for ${settings.companyName || 'Pure Water Management'}.`}
         action={
-          <Stack direction="row" spacing={1}>
-            <Button variant="outlined" onClick={() => router.push('/deliveries')}>View Deliveries</Button>
+          <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap" }}>
+            <Button variant="outlined" sx={{ color: "#d9fcf5", borderColor: "#88c8ca" }} onClick={() => router.push('/deliveries')}>View Deliveries</Button>
             <Button variant="contained" startIcon={<AddRoundedIcon />} onClick={() => router.push('/deliveries?new=1')}>New Delivery</Button>
           </Stack>
         }
@@ -205,21 +213,23 @@ export default function DashboardPage() {
         </CardContent>
       </Card>
 
+      <section aria-label="Key metrics" className="water-overview-primary">
+        {primaryCards.map((card) => <div key={card.title} className="min-w-0">{renderStat(card)}</div>)}
+      </section>
+
       <CollectionBreakdown summary={channelSummary} />
 
       <section className="mb-5 rounded-2xl border border-[var(--water-border)] bg-[var(--water-paper)] p-4" aria-label="Customer pickups">
-        <h2 className="mb-3 text-lg font-bold">Customer pickups · selected period</h2>
+        <h2 className="mb-3 text-lg font-bold">Customer pickups / selected period</h2>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
           {[['12L cans', formatNumber(pickup12)], ['19L cans', formatNumber(pickup19)], ['Water handed over', formatNumber(pickup12 * 12 + pickup19 * 19) + ' L'], ['Pickup collection', formatCurrency(pickupCollection)], ['Recorded pickup costs', formatCurrency(pickupCosts)], ['Pickup revenue less direct costs', formatCurrency(pickupRevenue - pickupCosts)]].map(([label,value]) => <div key={label} className="rounded-xl bg-[var(--water-hover)] p-3"><p className="text-xs text-[var(--water-muted)]">{label}</p><p className="mt-1 text-lg font-bold">{value}</p></div>)}
         </div>
         <p className="mt-2 text-xs text-[var(--water-muted)]">Pickup payments are included in Total Collection. Recorded pickup costs are included in Expenses and overall Net Profit.</p>
       </section>
       <Grid container spacing={2.25}>
-        {statCards.map((card) => (
+        {otherCards.map((card) => (
           <Grid key={card.title} size={{ xs: 12, sm: 6, md: 4, xl: 3 }}>
-            <Box onClick={() => card.onClick && router.push(card.onClick)} sx={{ cursor: card.onClick ? 'pointer' : 'default', height: '100%' }}>
-              <StatCard {...card} />
-            </Box>
+            {renderStat(card)}
           </Grid>
         ))}
       </Grid>
