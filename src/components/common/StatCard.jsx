@@ -7,10 +7,10 @@ export default function StatCard({ title, value, subtitle, icon, color = 'primar
       <CardContent sx={{ p: 2.25, '&:last-child': { pb: 2.25 } }}>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1.5 }}>
           <Box sx={{ minWidth: 0 }}>
-            <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500, mb: 0.75 }}>
+            <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 650, mb: 0.75 }}>
               {title}
             </Typography>
-            <Typography variant="h5" sx={{ fontSize: { xs: '1.35rem', md: '1.6rem' }, fontWeight: 800, lineHeight: 1.2, mb: 0.5 }}>
+            <Typography className="water-metric" variant="h5" sx={{ fontSize: { xs: '1.35rem', md: '1.6rem' }, fontWeight: 800, lineHeight: 1.2, mb: 0.5 }}>
               {value}
             </Typography>
             {subtitle && <Typography variant="caption" color="text.secondary">{subtitle}</Typography>}

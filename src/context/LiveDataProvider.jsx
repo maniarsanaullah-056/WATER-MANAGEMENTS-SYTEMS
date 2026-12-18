@@ -1,4 +1,5 @@
 'use client';
+import AdminAccess from '../components/layout/AdminAccess';
 import {useEffect,useRef,useState} from 'react';
 import {AppDataContext} from './AppDataContext';
 import {waterApi} from '../services/waterApi';
@@ -73,18 +74,7 @@ export default function LiveDataProvider({children}){
     try{await waterApi('/auth/signout',{});setState(null);setAccount(null);setScreen('signin');setError('');needsReload.current=false;}
     catch(e){setError(e.message);}finally{gate.current=false;setBusy(false);}
   }
-  if(screen!=='ready'||!state)return <main className="mx-auto mt-16 max-w-md rounded-2xl border border-slate-200 bg-white p-8 text-slate-900 shadow-sm">
-    <h1 className="mb-2 text-2xl font-bold">Water Management</h1>
-    {screen==='loading'?<p role="status">Checking admin session…</p>:screen==='unavailable'?<button className="rounded-lg border px-4 py-2" onClick={()=>window.location.reload()}>Retry connection</button>:
-      <form className="grid gap-4" onSubmit={authenticate}>
-        <p>{setupAvailable?'Create the one-time administrator account.':'Sign in to the admin workspace.'}</p>
-        <label>Email<input className="block w-full rounded-lg border p-2" name="email" type="email" autoComplete="username" required/></label>
-        <label>Password<input className="block w-full rounded-lg border p-2" name="password" type="password" autoComplete={setupAvailable?'new-password':'current-password'} minLength={setupAvailable?12:undefined} required/></label>
-        {setupAvailable&&<label>Admin setup key<input className="block w-full rounded-lg border p-2" name="setupKey" type="password" autoComplete="off" required/></label>}
-        <button className="rounded-lg bg-sky-700 px-4 py-2 font-semibold text-white disabled:opacity-60" disabled={busy}>{busy?'Please wait…':setupAvailable?'Create admin':'Sign in'}</button>
-      </form>}
-    {error&&<p className="mt-3 text-red-800" role="alert">{error}</p>}
-  </main>;
+  if(screen!=='ready'||!state)return <AdminAccess {...{screen,setupAvailable,busy,error,authenticate}} />;
   const value={...empty,...state, live:true, saveBusy:busy, exportAll:()=>exportData(state)};
   for(const name of raw)value[name]=(data={})=>action(name,numberFields(data));
   for(const name of edits)value[name]=(id,data)=>action(name,{id,data:numberFields(data)});
@@ -92,10 +82,10 @@ export default function LiveDataProvider({children}){
   value.updateDeliveryStatus=(id,status)=>action('updateDeliveryStatus',{id,status});
   value.voidPickup=(id,reason,paymentReturned)=>action('voidPickup',{id,reason,paymentReturned});
   return <AppDataContext.Provider value={value}>
-    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-sky-50 px-4 py-2 text-sm text-slate-900">
-      <span>Live backend · {account?.email}</span>
+    <div className="water-session-strip flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-sm">
+      <span className="min-w-0 break-all font-medium">Connected workspace / {account?.email}</span>
       {busy&&<span role="status">Saving…</span>}
-      <button disabled={busy} onClick={signOut} className="rounded border border-slate-400 px-3 py-1">Sign out</button>
+      <button disabled={busy} onClick={signOut} className="shrink-0">Sign out</button>
     </div>
     {error&&<div className="bg-amber-50 px-4 py-2 text-amber-900" role="alert">{error} <button className="underline" disabled={busy} onClick={()=>refresh().catch(e=>setError(e.message))}>Refresh records</button></div>}
     {children}

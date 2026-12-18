@@ -34,6 +34,7 @@ const pageTitles = {
   '/customers': 'Customers',
   '/riders': 'Riders',
   '/deliveries': 'Deliveries',
+  '/calendar': 'Delivery Calendar',
   '/pickups': 'Customer Pickup',
   '/inventory': 'Can Inventory',
   '/payments': 'Payments',
@@ -45,7 +46,7 @@ const pageTitles = {
 export default function Topbar({ onMenuClick, onToggleTheme, mode, onResetDemo }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { customers, riders, deliveries, notifications, markAllNotificationsRead, settings } = useAppData();
+  const { customers, riders, deliveries, notifications, markAllNotificationsRead, settings, live } = useAppData();
   const [anchorEl, setAnchorEl] = useState(null);
   const [notifEl, setNotifEl] = useState(null);
   const [query, setQuery] = useState('');
@@ -108,7 +109,7 @@ export default function Topbar({ onMenuClick, onToggleTheme, mode, onResetDemo }
       }}
     >
       <Toolbar sx={{ gap: 1.5, minHeight: { xs: 68, md: 76 }, px: { xs: 1.5, md: 3 } }}>
-        <IconButton onClick={onMenuClick} sx={{ display: { md: 'none' } }}>
+        <IconButton aria-label="Open navigation" onClick={onMenuClick} sx={{ display: { md: 'none' } }}>
           <MenuRoundedIcon />
         </IconButton>
 
@@ -126,6 +127,7 @@ export default function Topbar({ onMenuClick, onToggleTheme, mode, onResetDemo }
             size="small"
             fullWidth
             placeholder="Search customers, riders, deliveries..."
+            inputProps={{ "aria-label": "Search customers, riders and deliveries" }}
             value={query}
             onChange={handleSearchChange}
             onFocus={(e) => setSearchEl(e.currentTarget)}
@@ -203,26 +205,25 @@ export default function Topbar({ onMenuClick, onToggleTheme, mode, onResetDemo }
         <Menu anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={() => setAnchorEl(null)} PaperProps={{ sx: { width: 240 } }}>
           <Box sx={{ px: 2, py: 1.5 }}>
             <Typography variant="subtitle2" noWrap>{settings.companyName || 'Pure Water Management'}</Typography>
-            <Typography variant="caption" color="text.secondary">Admin User (Demo)</Typography>
+            <Typography variant="caption" color="text.secondary">{live ? "Administrator" : "Admin User (Demo)"}</Typography>
           </Box>
           <Divider />
           <MenuItem onClick={() => { setAnchorEl(null); router.push('/settings'); }}>
             <ListItemIcon><SettingsOutlinedIcon fontSize="small" /></ListItemIcon>
             Settings
           </MenuItem>
-          <MenuItem disabled={!onResetDemo} onClick={() => { setAnchorEl(null); onResetDemo?.(); }}>
+          {!live && <MenuItem disabled={!onResetDemo} onClick={() => { setAnchorEl(null); onResetDemo?.(); }}>
             <ListItemIcon><RestartAltRoundedIcon fontSize="small" /></ListItemIcon>
             Reset Demo Data
-          </MenuItem>
+          </MenuItem>}
           <MenuItem onClick={() => { setAnchorEl(null); router.push('/'); }}>
             <ListItemIcon><PersonOutlineRoundedIcon fontSize="small" /></ListItemIcon>
             Admin Profile
           </MenuItem>
-          <Divider />
-          <MenuItem onClick={() => { setAnchorEl(null); alert('This is a demo application. Authentication is not enabled.'); }}>
+          {!live && <MenuItem onClick={() => { setAnchorEl(null); alert('This is a demo application. Authentication is not enabled.'); }}>
             <ListItemIcon><LogoutRoundedIcon fontSize="small" /></ListItemIcon>
             Logout
-          </MenuItem>
+          </MenuItem>}
         </Menu>
       </Toolbar>
     </AppBar>

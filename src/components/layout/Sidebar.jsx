@@ -1,18 +1,6 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import {
-  Box,
-  Drawer,
-  List,
-  ListItemButton,
-  ListItemIcon,
-  ListItemText,
-  Tooltip,
-  Typography,
-  IconButton,
-  Divider,
-} from '../tailwind/ui';
-import { alpha, useTheme } from '../tailwind/ui';
+import { Box, Drawer, IconButton } from '../tailwind/ui';
 import { DashboardRoundedIcon } from '../tailwind/icons';
 import { CalendarMonthRoundedIcon } from '../tailwind/icons';
 import { PeopleAltRoundedIcon } from '../tailwind/icons';
@@ -45,133 +33,52 @@ const navItems = [
 ];
 
 function NavContent({ collapsed, onNavigate, onToggleCollapse, isMobile }) {
-  const theme = useTheme();
   const pathname = usePathname();
+  const groups = [
+    { label: 'Overview', routes: navItems.slice(0, 1) },
+    { label: 'Operations', routes: navItems.slice(1, 7) },
+    { label: 'Finance & settings', routes: navItems.slice(7) },
+  ];
 
   return (
-    <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-      <Box
-        sx={{
-          px: collapsed ? 2 : 2.5,
-          py: 2.25,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: collapsed ? 'center' : 'space-between',
-          minHeight: 76,
-        }}
-      >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, overflow: 'hidden' }}>
-          <Box
-            sx={{
-              width: 40,
-              height: 40,
-              borderRadius: 2.2,
-              background: `linear-gradient(135deg, ${theme.palette.primary.main}, ${theme.palette.secondary.main})`,
-              color: '#fff',
-              display: 'grid',
-              placeItems: 'center',
-              flexShrink: 0,
-              boxShadow: `0 8px 18px ${alpha(theme.palette.primary.main, 0.28)}`,
-            }}
-          >
-            <WaterDropRoundedIcon fontSize="small" />
-          </Box>
-          {!collapsed && (
-            <Box sx={{ minWidth: 0 }}>
-              <Typography variant="subtitle1" sx={{ fontWeight: 800, lineHeight: 1.1, color: 'text.primary' }} noWrap>
-                Pure Water
-              </Typography>
-              <Typography variant="caption" sx={{ color: 'text.secondary', letterSpacing: 0.2 }} noWrap>
-                Management System
-              </Typography>
-            </Box>
-          )}
-        </Box>
-        {!collapsed && !isMobile && (
-          <IconButton size="small" onClick={onToggleCollapse} sx={{ border: '1px solid', borderColor: 'divider' }}>
-            <ChevronLeftRoundedIcon fontSize="small" />
-          </IconButton>
-        )}
-      </Box>
+    <div className="water-sidebar flex h-full flex-col">
+      <div className={`flex min-h-[82px] items-center border-b border-white/10 ${collapsed ? 'justify-center px-2' : 'justify-between gap-2 px-4'}`}>
+        <Link href="/" onClick={onNavigate} className="water-sidebar-brand" aria-label="Pure Water dashboard">
+          <span className="water-logo"><WaterDropRoundedIcon /></span>
+          {!collapsed && <span className="min-w-0"><strong className="block text-base tracking-tight">Pure Water</strong><span className="block text-xs text-[#a0b8c9]">Operations workspace</span></span>}
+        </Link>
+        {!collapsed && !isMobile && <IconButton aria-label="Collapse sidebar" size="small" onClick={onToggleCollapse}><ChevronLeftRoundedIcon fontSize="small" /></IconButton>}
+      </div>
 
-      <Divider />
+      <div className="flex-1 space-y-2 overflow-y-auto px-3 py-3">
+        {groups.map((group) => (
+          <div key={group.label}>
+            {!collapsed && <div className="water-sidebar-label">{group.label}</div>}
+            <ul className="space-y-1">
+              {group.routes.map((item) => {
+                const active = item.path === '/' ? pathname === '/' : pathname.startsWith(item.path);
+                return <li key={item.path}>
+                  <Link href={item.path} aria-label={item.label} title={collapsed ? item.label : undefined}
+                    aria-current={active ? 'page' : undefined} onClick={onNavigate}
+                    className={`water-list-button water-nav-item ${collapsed ? 'justify-center' : ''}`}>
+                    <span className="flex shrink-0 items-center" aria-hidden="true">{item.icon}</span>
+                    {!collapsed && <span>{item.label}</span>}
+                  </Link>
+                </li>;
+              })}
+            </ul>
+          </div>
+        ))}
+      </div>
 
-      <Box sx={{ px: collapsed ? 1 : 1.5, py: 1.5, flexGrow: 1, overflowY: 'auto' }}>
-        {!collapsed && (
-          <Typography variant="caption" sx={{ px: 1.5, py: 1, display: 'block', color: 'text.secondary', fontWeight: 700, letterSpacing: 0.8 }}>
-            MAIN MENU
-          </Typography>
-        )}
-        <List sx={{ p: 0 }}>
-          {navItems.map((item) => {
-            const active = item.path === '/' ? pathname === '/' : pathname.startsWith(item.path);
-            const button = (
-              <ListItemButton
-                key={item.path}
-                component={Link}
-                href={item.path}
-                aria-current={active ? 'page' : undefined}
-                onClick={onNavigate}
-                sx={{
-                  minHeight: 46,
-                  borderRadius: 2,
-                  mb: 0.5,
-                  px: collapsed ? 1.25 : 1.5,
-                  justifyContent: collapsed ? 'center' : 'flex-start',
-                  color: active ? 'primary.main' : 'text.secondary',
-                  bgcolor: active ? alpha(theme.palette.primary.main, 0.1) : 'transparent',
-                  '&:hover': {
-                    bgcolor: active ? alpha(theme.palette.primary.main, 0.14) : alpha(theme.palette.primary.main, 0.06),
-                    color: 'primary.main',
-                  },
-                }}
-              >
-                <ListItemIcon
-                  sx={{
-                    minWidth: 0,
-                    mr: collapsed ? 0 : 1.5,
-                    justifyContent: 'center',
-                    color: active ? 'primary.main' : 'text.secondary',
-                  }}
-                >
-                  {item.icon}
-                </ListItemIcon>
-                {!collapsed && <ListItemText primary={item.label} primaryTypographyProps={{ fontSize: 14, fontWeight: active ? 700 : 500 }} />}
-              </ListItemButton>
-            );
-
-            return collapsed ? (
-              <Tooltip key={item.path} title={item.label} placement="right" arrow>
-                {button}
-              </Tooltip>
-            ) : (
-              button
-            );
-          })}
-        </List>
-      </Box>
-
-      <Divider />
-      <Box sx={{ p: collapsed ? 1 : 2, display: 'flex', alignItems: 'center', justifyContent: collapsed ? 'center' : 'space-between', gap: 1 }}>
-        {!collapsed && (
-          <Box sx={{ minWidth: 0 }}>
-            <Typography variant="caption" color="text.secondary" display="block" noWrap>
-              Admin Workspace
-            </Typography>
-            <Typography variant="body2" sx={{ fontWeight: 600 }} noWrap>
-              v1.0 Demo
-            </Typography>
-          </Box>
-        )}
-        {!isMobile && collapsed && (
-          <IconButton size="small" onClick={onToggleCollapse} sx={{ border: '1px solid', borderColor: 'divider' }}>
-            <ChevronRightRoundedIcon fontSize="small" />
-          </IconButton>
-        )}
-      </Box>
-    </Box>
+      <div className={`water-sidebar-foot flex items-center p-3 ${collapsed ? 'justify-center' : ''}`}>
+        {!collapsed && <div className="px-2 text-xs font-semibold">Water Delivery Management</div>}
+        {!isMobile && collapsed && <IconButton aria-label="Expand sidebar" size="small" onClick={onToggleCollapse}><ChevronRightRoundedIcon fontSize="small" /></IconButton>}
+      </div>
+    </div>
   );
 }
+
 
 export default function Sidebar({ mobileOpen, onMobileClose, collapsed, onToggleCollapse, isMobile }) {
   const width = collapsed ? COLLAPSED_WIDTH : DRAWER_WIDTH;
