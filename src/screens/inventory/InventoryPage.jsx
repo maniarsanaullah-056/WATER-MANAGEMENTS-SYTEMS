@@ -28,11 +28,11 @@ export default function InventoryPage() {
       .sort((a, b) => dayjs(b.date).valueOf() - dayjs(a.date).valueOf());
   }, [stockMovements, filterSize]);
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const qty = Number(form.quantity || 0);
     if (!qty || qty <= 0) { window.alert('Quantity must be greater than 0.'); return; }
     if (!dayjs(form.date).isValid()) { window.alert('Enter a valid date and time.'); return; }
-    const result = recordStockMovement({ ...form, quantity: qty, date: dayjs(form.date).toISOString() });
+    const result = await recordStockMovement({ ...form, quantity: qty, date: dayjs(form.date).toISOString() });
     if (!result.ok) { window.alert(result.message); return; }
     setDialogOpen(false);
     setForm({ canSize: '19L', type: 'Stock Added', quantity: 1, date: dayjs().format('YYYY-MM-DDTHH:mm'), reference: '', relatedName: '', notes: '', source: 'empty' });

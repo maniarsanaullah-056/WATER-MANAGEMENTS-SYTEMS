@@ -74,7 +74,7 @@ export default function PaymentsPage() {
     setShowAllCustomers(!showAllCustomers);
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const e = validatePayment(form);
     if (form.customerId && !customerOptions.some(({ customer }) => customer.id === form.customerId)) e.customerId = 'Choose a customer from the list.';
     if (form.receivedBy === "Rider" && !riders.some((r) => r.id === form.receivedByRiderId)) e.receivedByRiderId = "Select the rider who received the payment.";
@@ -82,9 +82,11 @@ export default function PaymentsPage() {
     if (hasErrors(e)) return;
     const payload = { ...form, amount: Number(form.amount), receivedByRiderId: form.receivedBy === "Rider" ? form.receivedByRiderId : "" };
     if (editing) {
-      updatePayment(editing.id, payload);
+      const result = await updatePayment(editing.id, payload);
+      if (result?.ok === false) { setErrors({ reference: result.message }); return; }
     } else {
-      const payment = addPayment({ ...payload, reference: draftReference });
+      const payment = await addPayment({ ...payload, reference: draftReference });
+      if (payment?.ok === false) { setErrors({ reference: payment.message }); return; }
       if (!payment) { setErrors({ reference: 'All four-digit references have been used.' }); return; }
       setRefundReference("");
       setSavedReference(payment.reference);
@@ -198,7 +200,7 @@ export default function PaymentsPage() {
       </Dialog>
 
       <RefundDialog open={refundOpen} onClose={() => setRefundOpen(false)} accounts={paymentCustomers} recordRefund={recordRefund} onSaved={(payment) => { setSavedReference(""); setRefundReference(payment.reference); }} />
-      <ConfirmDialog open={Boolean(confirm)} title="Delete Payment" message={confirm ? `Delete payment ${confirm.id}? The customer balance will be recalculated automatically.` : ''} onClose={() => setConfirm(null)} onConfirm={() => { deletePayment(confirm.id); setConfirm(null); }} />
+      <ConfirmDialog open={Boolean(confirm)} title="Delete Payment" message={confirm ? `Delete payment ${confirm.id}? The customer balance will be recalculated automatically.` : ''} onClose={() => setConfirm(null)} onConfirm={async () => { const result = await deletePayment(confirm.id); if (result?.ok === false) { window.alert(result.message); return; } setConfirm(null); }} />
     </Box>
   );
 }
