@@ -19,7 +19,7 @@ export const DRAWER_WIDTH = 272;
 export const COLLAPSED_WIDTH = 84;
 
 const navItems = [
-  { label: 'Dashboard', path: '/', icon: <DashboardRoundedIcon /> },
+  { label: 'Dashboard', path: '/dashboard', icon: <DashboardRoundedIcon /> },
   { label: 'Customers', path: '/customers', icon: <PeopleAltRoundedIcon /> },
   { label: 'Riders', path: '/riders', icon: <LocalShippingRoundedIcon /> },
   { label: 'Deliveries', path: '/deliveries', icon: <AssignmentRoundedIcon /> },
@@ -43,7 +43,7 @@ function NavContent({ collapsed, onNavigate, onToggleCollapse, isMobile }) {
   return (
     <div className="water-sidebar flex h-full flex-col">
       <div className={`flex min-h-[82px] items-center border-b border-white/10 ${collapsed ? 'justify-center px-2' : 'justify-between gap-2 px-4'}`}>
-        <Link href="/" onClick={onNavigate} className="water-sidebar-brand" aria-label="Pure Water dashboard">
+        <Link href="/dashboard" onClick={onNavigate} className="water-sidebar-brand" aria-label="Pure Water dashboard">
           <span className="water-logo"><WaterDropRoundedIcon /></span>
           {!collapsed && <span className="min-w-0"><strong className="block text-base tracking-tight">Pure Water</strong><span className="block text-xs text-[#a0b8c9]">Operations workspace</span></span>}
         </Link>
@@ -56,7 +56,7 @@ function NavContent({ collapsed, onNavigate, onToggleCollapse, isMobile }) {
             {!collapsed && <div className="water-sidebar-label">{group.label}</div>}
             <ul className="space-y-1">
               {group.routes.map((item) => {
-                const active = item.path === '/' ? pathname === '/' : pathname.startsWith(item.path);
+                const active = pathname === item.path || pathname.startsWith(item.path + '/');
                 return <li key={item.path}>
                   <Link href={item.path} aria-label={item.label} title={collapsed ? item.label : undefined}
                     aria-current={active ? 'page' : undefined} onClick={onNavigate}

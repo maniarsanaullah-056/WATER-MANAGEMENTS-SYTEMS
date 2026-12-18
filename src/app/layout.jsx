@@ -3,7 +3,7 @@ import App from '../App';
 
 export const metadata = {
   title: 'Pure Water Management',
-  description: 'Admin dashboard for water deliveries, customers, riders, stock and payments.',
+  description: 'Manage water deliveries, customers, riders, can inventory, payments and reports.',
   icons: { icon: '/favicon.svg' },
 };
 
