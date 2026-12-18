@@ -178,7 +178,7 @@ export default function Topbar({ onMenuClick, onToggleTheme, mode, onResetDemo }
         <Menu anchorEl={notifEl} open={Boolean(notifEl)} onClose={() => setNotifEl(null)} PaperProps={{ sx: { width: 360, maxWidth: 'calc(100vw - 32px)' } }}>
           <Box sx={{ px: 2, py: 1.25, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <Typography variant="subtitle2">Notifications</Typography>
-            <Typography variant="caption" color="primary" sx={{ cursor: 'pointer', fontWeight: 600 }} onClick={markAllNotificationsRead}>Mark all read</Typography>
+            <Typography variant="caption" color="primary" sx={{ cursor: 'pointer', fontWeight: 600 }} onClick={() => markAllNotificationsRead()}>Mark all read</Typography>
           </Box>
           <Divider />
           {notifications.length === 0 ? (
@@ -210,7 +210,7 @@ export default function Topbar({ onMenuClick, onToggleTheme, mode, onResetDemo }
             <ListItemIcon><SettingsOutlinedIcon fontSize="small" /></ListItemIcon>
             Settings
           </MenuItem>
-          <MenuItem onClick={() => { setAnchorEl(null); onResetDemo(); }}>
+          <MenuItem disabled={!onResetDemo} onClick={() => { setAnchorEl(null); onResetDemo?.(); }}>
             <ListItemIcon><RestartAltRoundedIcon fontSize="small" /></ListItemIcon>
             Reset Demo Data
           </MenuItem>

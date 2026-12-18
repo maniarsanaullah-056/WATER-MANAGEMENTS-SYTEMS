@@ -69,18 +69,18 @@ export default function CustomersPage() {
     setDialogOpen(true);
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const nextErrors = validateCustomer(form);
     setErrors(nextErrors);
     if (hasErrors(nextErrors)) return;
-    if (editing) updateCustomer(editing.id, form);
-    else addCustomer(form);
+    const result = await (editing ? updateCustomer(editing.id, form) : addCustomer(form));
+    if (result?.ok === false) { window.alert(result.message); return; }
     setDialogOpen(false);
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!confirm) return;
-    const res = deleteCustomer(confirm.id);
+    const res = await deleteCustomer(confirm.id);
     if (!res.ok) window.alert(res.message);
     setConfirm(null);
   };

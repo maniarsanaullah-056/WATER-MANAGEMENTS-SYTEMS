@@ -30,20 +30,20 @@ export default function PickupsPage(){
   const pickups=deliveries.filter(d=>d.fulfillment==='Pickup').sort((a,b)=>b.date.localeCompare(a.date));
   const liters=Number(form.qty12||0)*12+Number(form.qty19||0)*19;
   const billed=Number(form.qty12||0)*Number(settings.price12??220)+Number(form.qty19||0)*Number(settings.price19??350);
-  const submit=(event)=>{
+  const submit=async(event)=>{
     event.preventDefault();
     if(submitLock.current)return;
-    const result=recordPickup(form);
-    if(!result.ok){setMessage({type:'error',text:result.message});return;}
     submitLock.current=true;
+    const result=await recordPickup(form);
+    if(!result.ok){submitLock.current=false;setMessage({type:'error',text:result.message});return;}
     setForm(empty());
     setMessage({type:'success',text:'Pickup '+result.delivery.id+' saved. Customer history, payments and stock are updated.'});
     window.setTimeout(()=>{submitLock.current=false},500);
   };
   const openVoid=(id)=>{setVoidId(id);setVoidReason('');setPaymentReturned(false);setMessage(null);};
-  const confirmVoid=(event)=>{
+  const confirmVoid=async(event)=>{
     event.preventDefault();
-    const result=voidPickup(voidId,voidReason,paymentReturned);
+    const result=await voidPickup(voidId,voidReason,paymentReturned);
     if(!result.ok){setMessage({type:'error',text:result.message});return;}
     setMessage({type:'success',text:'Pickup '+voidId+' voided. Stock and linked entries were reversed; history was kept.'});
     setVoidId('');

@@ -99,18 +99,18 @@ export default function DeliveriesPage({ initialDate = '', initialOpenCreate = f
   const orderCustomer = customers.find((c) => c.id === form.customerId);
   const previewCredit = applyCustomerCredit(totalAmount, orderCustomer ? getCustomerBalance(orderCustomer, deliveries, payments) : 0);
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const e = validateDelivery(form);
     setErrors(e);
     if (hasErrors(e)) return;
     if (!dayjs(form.date).isValid()) { window.alert("Enter a valid delivery date."); return; }
     const payload = { ...form, date: dayjs(form.date).toISOString() };
-    const result = editing ? updateDelivery(editing.id, payload) : addDelivery(payload);
+    const result = await (editing ? updateDelivery(editing.id, payload) : addDelivery(payload));
     if (!result.ok) { window.alert(result.message); return; }
     setDialogOpen(false);
   };
 
-  const handleDelete = () => { if (!confirm) return; const result = deleteDelivery(confirm.id); if (!result.ok) window.alert(result.message); setConfirm(null); };
+  const handleDelete = async () => { if (!confirm) return; const result = await deleteDelivery(confirm.id); if (!result.ok) window.alert(result.message); setConfirm(null); };
 
   return (
     <Box>
@@ -288,7 +288,7 @@ export default function DeliveriesPage({ initialDate = '', initialOpenCreate = f
                 <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1 }}>{viewing.status === "Delivered" ? "Completed delivery is locked" : "Quick status update"}</Typography>
                 <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
                   {(viewing.fulfillment === 'Pickup' || viewing.status === 'Delivered' ? [] : ['Pending', 'Assigned', 'In Progress', 'Delivered', 'Cancelled']).map((s) => (
-                    <Button key={s} size="small" variant={viewing.status === s ? 'contained' : 'outlined'} onClick={() => { const result = updateDeliveryStatus(viewing.id, s); if (!result.ok) { window.alert(result.message); return; } setViewing(result.delivery); }}>{s}</Button>
+                    <Button key={s} size="small" variant={viewing.status === s ? 'contained' : 'outlined'} onClick={async () => { const result = await updateDeliveryStatus(viewing.id, s); if (!result.ok) { window.alert(result.message); return; } setViewing(result.delivery); }}>{s}</Button>
                   ))}
                 </Stack>
               </Box>

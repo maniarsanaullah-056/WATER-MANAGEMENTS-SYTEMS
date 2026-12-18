@@ -7,7 +7,7 @@ import { calcDeliveryAmount, calcLitres, getCustomerBalance } from '../utils/cal
 import { applyCustomerCredit, completionError, moneyRounded, refundAmountError, waterBusinessDay } from '../utils/waterAccounting';
 import { paymentMethods } from '../utils/paymentChannels';
 
-const AppDataContext = createContext(null);
+export const AppDataContext = createContext(null);
 
 const loadInitial = () => ({
   customers: readStorage(STORAGE_KEYS.customers, []),

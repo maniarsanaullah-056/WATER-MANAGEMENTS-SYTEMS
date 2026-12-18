@@ -47,14 +47,15 @@ export default function RidersPage() {
   const paged = rows.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage);
   const openAdd = () => { setEditing(null); setForm(emptyForm); setErrors({}); setDialogOpen(true); };
   const openEdit = (r) => { setEditing(r); setForm({ name: r.name, phone: r.phone, address: r.address || '', joiningDate: r.joiningDate, status: r.status, notes: r.notes || '' }); setErrors({}); setDialogOpen(true); };
-  const handleSave = () => {
+  const handleSave = async () => {
     const e = validateRider(form);
     setErrors(e);
     if (hasErrors(e)) return;
-    if (editing) updateRider(editing.id, form); else addRider(form);
+    const result = await (editing ? updateRider(editing.id, form) : addRider(form));
+    if (result?.ok === false) { window.alert(result.message); return; }
     setDialogOpen(false);
   };
-  const handleDelete = () => { if (!confirm) return; const res = deleteRider(confirm.id); if (!res.ok) window.alert(res.message); setConfirm(null); };
+  const handleDelete = async () => { if (!confirm) return; const res = await deleteRider(confirm.id); if (!res.ok) window.alert(res.message); setConfirm(null); };
 
   return (
     <Box>

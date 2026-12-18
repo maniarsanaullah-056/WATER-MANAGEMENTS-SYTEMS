@@ -13,8 +13,8 @@ export default function RefundDialog({open,onClose,accounts,recordRefund,onSaved
   const selected=creditAccounts.find(({customer})=>customer.id===form.customerId);
   const reset=()=>{setForm(initial);setError('');onClose();};
   const update=(key)=>(e)=>{setForm(prev=>({...prev,[key]:e.target.value}));setError('');};
-  const save=()=>{
-    const result=recordRefund(form);
+  const save=async () =>{
+    const result=await recordRefund(form);
     if(!result.ok){setError(result.message);return;}
     onSaved(result.payment);
     reset();

@@ -10,7 +10,7 @@ import PageHeader from '../../components/common/PageHeader';
 import { useAppData } from '../../context/AppDataContext';
 
 export default function SettingsPage() {
-  const { settings, updateSettings, exportAll, importAll, resetDemo } = useAppData();
+  const { settings, updateSettings, exportAll, importAll, resetDemo, live } = useAppData();
   const [form, setForm] = useState({
     companyName: settings.companyName || '',
     logoText: settings.logoText || '',
@@ -29,14 +29,15 @@ export default function SettingsPage() {
   const [message, setMessage] = useState(null);
   const fileRef = useRef();
 
-  const save = () => {
-    updateSettings({
+  const save = async () => {
+    const result = await updateSettings({
       ...form,
       price19: Number(form.price19 || 0),
       price12: Number(form.price12 || 0),
       defaultDeliveryCharges: Number(form.defaultDeliveryCharges || 0),
       defaultAdditionalCharges: Number(form.defaultAdditionalCharges || 0),
     });
+    if (result?.ok === false) { setMessage({ type: 'error', text: result.message }); return; }
     setMessage({ type: 'success', text: 'Settings saved successfully. New prices apply to future deliveries only.' });
   };
 
@@ -49,7 +50,7 @@ export default function SettingsPage() {
     a.download = `pure-water-backup-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
-    setMessage({ type: 'success', text: 'Demo data exported as JSON.' });
+    setMessage({ type: 'success', text: 'Data exported as JSON.' });
   };
 
   const handleImport = async (e) => {
@@ -123,7 +124,7 @@ export default function SettingsPage() {
               <Typography variant="h6" sx={{ mb: 0.5 }}>System Settings</Typography>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>Display and notification preferences.</Typography>
               <Grid container spacing={2}>
-                <Grid size={{ xs: 12, sm: 6 }}><TextField label="Currency" fullWidth value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })} helperText="Default: PKR" /></Grid>
+                <Grid size={{ xs: 12, sm: 6 }}><TextField label="Currency" fullWidth value={form.currency} onChange={(e) => setForm({ ...form, currency: e.target.value })} helperText="Default: PKR" disabled={live} /></Grid>
                 <Grid size={{ xs: 12, sm: 6 }}><TextField label="Currency Symbol" fullWidth value={form.currencySymbol} onChange={(e) => setForm({ ...form, currencySymbol: e.target.value })} helperText="Default: Rs." /></Grid>
                 <Grid size={{ xs: 12, sm: 6 }}>
                   <TextField select label="Date Format" fullWidth value={form.dateFormat} onChange={(e) => setForm({ ...form, dateFormat: e.target.value })}>
@@ -157,10 +158,10 @@ export default function SettingsPage() {
           <Card sx={{ height: '100%' }}>
             <CardContent>
               <Typography variant="h6" sx={{ mb: 0.5 }}>Data Management</Typography>
-              <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>Backup, restore, or reset the local demo dataset stored in this browser.</Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{live ? 'Export a copy of the live records. Import and reset are disabled for live data.' : 'Backup, restore, or reset the local demo dataset stored in this browser.'}</Typography>
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ mb: 2 }}>
                 <Button variant="outlined" startIcon={<DownloadRoundedIcon />} onClick={handleExport}>Export JSON</Button>
-                <Button variant="outlined" startIcon={<UploadRoundedIcon />} onClick={() => fileRef.current?.click()}>Import JSON</Button>
+                <Button variant="outlined" startIcon={<UploadRoundedIcon />} disabled={live} onClick={() => fileRef.current?.click()}>Import JSON</Button>
                 <input ref={fileRef} type="file" accept="application/json" hidden onChange={handleImport} />
               </Stack>
               <Divider sx={{ my: 2 }} />
@@ -168,7 +169,7 @@ export default function SettingsPage() {
               <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
                 Restores the original sample customers, riders, deliveries, payments, expenses, inventory and settings. This is useful for client presentations.
               </Typography>
-              <Button color="error" variant="outlined" startIcon={<RestartAltRoundedIcon />} onClick={handleReset}>Reset Demo Data</Button>
+              <Button color="error" variant="outlined" startIcon={<RestartAltRoundedIcon />} disabled={live} onClick={handleReset}>Reset Demo Data</Button>
             </CardContent>
           </Card>
         </Grid>

@@ -52,12 +52,13 @@ export default function ExpensesPage() {
   const openAdd = () => { setEditing(null); setForm(emptyForm); setErrors({}); setDialogOpen(true); };
   const openEdit = (e) => { setEditing(e); setForm({ title: e.title, category: e.category, amount: e.amount, date: e.date, paymentMethod: e.paymentMethod, description: e.description || '', receiptRef: e.receiptRef || '' }); setErrors({}); setDialogOpen(true); };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const e = validateExpense(form);
     setErrors(e);
     if (hasErrors(e)) return;
     const payload = { ...form, amount: Number(form.amount) };
-    if (editing) updateExpense(editing.id, payload); else addExpense(payload);
+    const result = await (editing ? updateExpense(editing.id, payload) : addExpense(payload));
+    if (result?.ok === false) { window.alert(result.message); return; }
     setDialogOpen(false);
   };
 
@@ -132,7 +133,7 @@ export default function ExpensesPage() {
         <DialogActions sx={{ px: 3, py: 2 }}><Button onClick={() => setViewing(null)}>Close</Button></DialogActions>
       </Dialog>
 
-      <ConfirmDialog open={Boolean(confirm)} title="Delete Expense" message={confirm ? `Delete expense "${confirm.title}"?` : ''} onClose={() => setConfirm(null)} onConfirm={() => { deleteExpense(confirm.id); setConfirm(null); }} />
+      <ConfirmDialog open={Boolean(confirm)} title="Delete Expense" message={confirm ? `Delete expense "${confirm.title}"?` : ''} onClose={() => setConfirm(null)} onConfirm={async () => { const result = await deleteExpense(confirm.id); if (result?.ok === false) { window.alert(result.message); return; } setConfirm(null); }} />
     </Box>
   );
 }
