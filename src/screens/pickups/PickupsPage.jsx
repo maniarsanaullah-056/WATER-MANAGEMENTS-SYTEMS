@@ -4,6 +4,8 @@ import { useRef, useState } from 'react';
 import Link from 'next/link';
 import dayjs from 'dayjs';
 import PageHeader from '../../components/common/PageHeader';
+import { Button } from '../../components/tailwind/ui';
+import { SaveRoundedIcon } from '../../components/tailwind/icons';
 import { useAppData } from '../../context/AppDataContext';
 import { formatCurrency, formatDateTime, formatNumber } from '../../utils/formatters';
 
@@ -12,7 +14,7 @@ const empty=()=>{
   const now=dayjs().format('YYYY-MM-DDTHH:mm');
   return {customerId:'',newCustomerName:'',newCustomerPhone:'',qty12:0,qty19:0,emptyReturn12:0,emptyReturn19:0,receivedAmount:0,method:'Cash',directCost:0,costMethod:'Cash',arrivedAt:now,handedOverAt:now,notes:''};
 };
-const fieldClass='w-full rounded-lg border border-[var(--water-border)] bg-[var(--water-paper)] px-3 py-2 text-sm';
+const fieldClass='water-form-native w-full rounded-lg border border-[var(--water-border)] bg-[var(--water-paper)] px-3 py-2 text-sm';
 const section='rounded-2xl border border-[var(--water-border)] bg-[var(--water-paper)] p-4 md:p-5';
 const cell='whitespace-nowrap px-3 py-2';
 function Field({label,children}){
@@ -74,7 +76,7 @@ export default function PickupsPage(){
         </div>
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 text-sm">
           <span className="font-semibold">{formatNumber(liters)} L · Billed {formatCurrency(billed)} · Balance for this pickup {formatCurrency(billed-Number(form.receivedAmount||0))}</span>
-          <button type="submit" className="rounded-xl bg-sky-700 px-4 py-2.5 font-semibold text-white hover:bg-sky-800">Save pickup</button>
+          <Button type="submit" variant="contained" startIcon={<SaveRoundedIcon fontSize="small" />}>Save pickup</Button>
         </div>
         <p className="mt-2 text-xs text-[var(--water-muted)]">Enter only costs that have not already been recorded in Expenses. Amount received is the money kept after any change.</p>
       </form>
@@ -85,7 +87,7 @@ export default function PickupsPage(){
       <form onSubmit={confirmVoid} className="space-y-3">
         <Field label="Void reason"><input required maxLength={250} className={fieldClass} value={voidReason} onChange={e=>setVoidReason(e.target.value)}/></Field>
         {payments.some((p)=>p.pickupId===voidId&&Number(p.amount)>0)&&<label className="flex gap-2 text-sm"><input type="checkbox" checked={paymentReturned} onChange={e=>setPaymentReturned(e.target.checked)}/>I already returned the received payment.</label>}
-        <div className="flex gap-2"><button type="submit" className="rounded-xl bg-red-700 px-4 py-2 font-semibold text-white">Confirm void</button><button type="button" onClick={()=>setVoidId("")} className="rounded-xl border px-4 py-2">Keep pickup</button></div>
+        <div className="flex gap-2"><Button type="submit" variant="contained" color="error">Confirm void</Button><Button type="button" variant="outlined" onClick={()=>setVoidId("")}>Keep pickup</Button></div>
       </form>
     </section>}
     <section className={section}>

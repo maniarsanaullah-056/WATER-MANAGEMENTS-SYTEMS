@@ -8,9 +8,11 @@ import { UploadRoundedIcon } from '../../components/tailwind/icons';
 import { RestartAltRoundedIcon } from '../../components/tailwind/icons';
 import PageHeader from '../../components/common/PageHeader';
 import { useAppData } from '../../context/AppDataContext';
+import { setWorkspaceTheme, useWorkspaceTheme } from '../../theme/localTheme';
 
 export default function SettingsPage() {
   const { settings, updateSettings, exportAll, importAll, resetDemo, live } = useAppData();
+  const mode = useWorkspaceTheme();
   const [form, setForm] = useState({
     companyName: settings.companyName || '',
     logoText: settings.logoText || '',
@@ -134,7 +136,7 @@ export default function SettingsPage() {
                   </TextField>
                 </Grid>
                 <Grid size={{ xs: 12, sm: 6 }}>
-                  <TextField select label="Theme" fullWidth value={settings.themeMode || 'light'} onChange={(e) => updateSettings({ themeMode: e.target.value })}>
+                  <TextField select label="Theme" fullWidth value={mode} onChange={(e) => setWorkspaceTheme(e.target.value)} helperText="Saved in this browser only.">
                     <MenuItem value="light">Light</MenuItem>
                     <MenuItem value="dark">Dark</MenuItem>
                   </TextField>

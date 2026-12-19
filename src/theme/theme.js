@@ -12,9 +12,9 @@ export function alpha(color,n){
 }
 export function createAppTheme(mode='light'){
   const dark=mode==='dark';
-  const text=dark?{primary:'#edf3f8',secondary:'#a9bac8'}:{primary:'#132a3c',secondary:'#506777'};
-  return { palette:{...light,mode,text,background:dark?{default:'#0c1723',paper:'#132333'}:{default:'#edf3f7',paper:'#fff'},
-      divider:dark?'#2a394b':'#e4ebf2',common:{white:'#fff',black:'#000'},action:{hover:dark?'#203044':'#eff5f9',selected:dark?'#263b51':'#e8f3fe',disabled:'#8998a8'}},
+  const text=dark?{primary:'#f6f8fc',secondary:'#c4cedd'}:{primary:'#132a3c',secondary:'#506777'};
+  return { palette:{...light,mode,text,background:dark?{default:'#101620',paper:'#191f2b'}:{default:'#edf3f7',paper:'#fff'},
+      divider:dark?'#3b4658':'#e4ebf2',common:{white:'#fff',black:'#000'},action:{hover:dark?'#292f3e':'#eff5f9',selected:dark?'#263b51':'#e8f3fe',disabled:'#8998a8'}},
     breakpoints:{down:(key)=>'(max-width: '+(cutoffs[key]-.02)+'px)',up:(key)=>'(min-width: '+cutoffs[key]+'px)'},
     shape:{borderRadius:12}, spacing:(n)=>n*8+'px',
     shadows:Array.from({length:25},(_,i)=>i===0?'none':dark?'0 5px 20px #0004':'0 5px 20px #132a3c12'),

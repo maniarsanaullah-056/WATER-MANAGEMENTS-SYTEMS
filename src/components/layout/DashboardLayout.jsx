@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Box, useMediaQuery } from '../tailwind/ui';
 import { useTheme } from '../tailwind/ui';
-import Sidebar, { DRAWER_WIDTH, COLLAPSED_WIDTH } from './Sidebar';
+import Sidebar from './Sidebar';
 import Topbar from './Topbar';
 
 export default function DashboardLayout({ onToggleTheme, mode, onResetDemo, children }) {
@@ -10,10 +10,8 @@ export default function DashboardLayout({ onToggleTheme, mode, onResetDemo, chil
   const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
 
-  const drawerWidth = collapsed ? COLLAPSED_WIDTH : DRAWER_WIDTH;
-
   return (
-    <Box sx={{ display: 'flex', minHeight: '100vh', bgcolor: 'background.default' }}>
+    <Box className="water-workspace-layout" sx={{ display: 'flex', bgcolor: 'background.default' }}>
       <Sidebar
         mobileOpen={mobileOpen}
         onMobileClose={() => setMobileOpen(false)}
@@ -23,9 +21,9 @@ export default function DashboardLayout({ onToggleTheme, mode, onResetDemo, chil
       />
       <Box
         component="main"
+        className="water-workspace-main"
         sx={{
-          flexGrow: 1,
-          width: { md: `calc(100% - ${drawerWidth}px)` },
+          flex: '1 1 0%',
           minWidth: 0,
           display: 'flex',
           flexDirection: 'column',

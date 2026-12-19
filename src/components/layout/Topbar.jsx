@@ -46,7 +46,7 @@ const pageTitles = {
 export default function Topbar({ onMenuClick, onToggleTheme, mode, onResetDemo }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { customers, riders, deliveries, notifications, markAllNotificationsRead, settings, live } = useAppData();
+  const { customers, riders, deliveries, notifications, markAllNotificationsRead, settings, live, signOut, saveBusy } = useAppData();
   const [anchorEl, setAnchorEl] = useState(null);
   const [notifEl, setNotifEl] = useState(null);
   const [query, setQuery] = useState('');
@@ -114,12 +114,8 @@ export default function Topbar({ onMenuClick, onToggleTheme, mode, onResetDemo }
         </IconButton>
 
         <Box sx={{ minWidth: 0, mr: 1 }}>
-          <Typography variant="h6" sx={{ fontSize: { xs: '1.05rem', md: '1.2rem' }, lineHeight: 1.2 }} noWrap>
-            {title}
-          </Typography>
-          <Typography variant="caption" color="text.secondary" noWrap>
-            {dayjs().format('dddd, DD MMMM YYYY')}
-          </Typography>
+          <span className="water-topbar-title">{title}</span>
+          <time className="water-topbar-date" dateTime={dayjs().format('YYYY-MM-DD')}>{dayjs().format('dddd, DD MMMM YYYY')}</time>
         </Box>
 
         <Box sx={{ flexGrow: 1, maxWidth: 460, display: { xs: 'none', sm: 'block' } }}>
@@ -165,7 +161,7 @@ export default function Topbar({ onMenuClick, onToggleTheme, mode, onResetDemo }
         <Box sx={{ flexGrow: { xs: 1, sm: 0 } }} />
 
         <Tooltip title={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}>
-          <IconButton onClick={onToggleTheme} sx={{ border: '1px solid', borderColor: 'divider' }}>
+          <IconButton aria-label={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} onClick={onToggleTheme} sx={{ border: '1px solid', borderColor: 'divider' }}>
             {mode === 'dark' ? <LightModeOutlinedIcon fontSize="small" /> : <DarkModeOutlinedIcon fontSize="small" />}
           </IconButton>
         </Tooltip>
@@ -225,6 +221,10 @@ export default function Topbar({ onMenuClick, onToggleTheme, mode, onResetDemo }
             Logout
           </MenuItem>}
         </Menu>
+        {live && <button className="water-signout" type="button" onClick={signOut} disabled={saveBusy} aria-label="Sign out" title="Sign out">
+          <span aria-hidden="true"><LogoutRoundedIcon fontSize="small" /></span>
+          <span className="water-signout-label">Sign out</span>
+        </button>}
       </Toolbar>
     </AppBar>
   );

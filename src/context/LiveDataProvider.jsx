@@ -100,18 +100,14 @@ export default function LiveDataProvider({children}){
   }
   if(screen==='loading')return <DashboardLoader />;
   if(screen!=='ready'||!state)return <AdminAccess {...{screen,setupAvailable,busy,error,authenticate}} />;
-  const value={...empty,...state, live:true, saveBusy:busy, exportAll:()=>exportData(state)};
+  const value={...empty,...state, live:true, adminAccount:account, signOut, saveBusy:busy, exportAll:()=>exportData(state)};
   for(const name of raw)value[name]=(data={})=>action(name,numberFields(data));
   for(const name of edits)value[name]=(id,data)=>action(name,{id,data:numberFields(data)});
   for(const name of deletes)value[name]=id=>action(name,{id});
   value.updateDeliveryStatus=(id,status)=>action('updateDeliveryStatus',{id,status});
   value.voidPickup=(id,reason,paymentReturned)=>action('voidPickup',{id,reason,paymentReturned});
   return <AppDataContext.Provider value={value}>
-    <div className="water-session-strip flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-sm">
-      <span className="min-w-0 break-all font-medium">Connected workspace / {account?.email}</span>
-      {busy&&<span role="status">Saving…</span>}
-      <button disabled={busy} onClick={signOut} className="shrink-0">Sign out</button>
-    </div>
+    {busy && <span className="sr-only" role="status">Saving.</span>}
     {error&&<div className="bg-amber-50 px-4 py-2 text-amber-900" role="alert">{error} <button className="underline" disabled={busy} onClick={()=>refresh().catch(e=>setError(e.message))}>Refresh records</button></div>}
     {children}
   </AppDataContext.Provider>;

@@ -50,7 +50,7 @@ function NavContent({ collapsed, onNavigate, onToggleCollapse, isMobile }) {
         {!collapsed && !isMobile && <IconButton aria-label="Collapse sidebar" size="small" onClick={onToggleCollapse}><ChevronLeftRoundedIcon fontSize="small" /></IconButton>}
       </div>
 
-      <div className="flex-1 space-y-2 overflow-y-auto px-3 py-3">
+      <div className="water-sidebar-menu flex-1 space-y-2 overflow-y-auto px-3 py-3">
         {groups.map((group) => (
           <div key={group.label}>
             {!collapsed && <div className="water-sidebar-label">{group.label}</div>}
@@ -84,7 +84,7 @@ export default function Sidebar({ mobileOpen, onMobileClose, collapsed, onToggle
   const width = collapsed ? COLLAPSED_WIDTH : DRAWER_WIDTH;
 
   return (
-    <Box component="nav" sx={{ width: { md: width }, flexShrink: { md: 0 } }}>
+    <Box component="nav" aria-label="Workspace navigation" className="water-sidebar-track" style={{ '--water-rail-width': `${width}px` }}>
       <Drawer
         variant="temporary"
         open={mobileOpen}
@@ -97,22 +97,9 @@ export default function Sidebar({ mobileOpen, onMobileClose, collapsed, onToggle
       >
         <NavContent collapsed={false} onNavigate={onMobileClose} onToggleCollapse={onToggleCollapse} isMobile />
       </Drawer>
-      <Drawer
-        variant="permanent"
-        open
-        sx={{
-          display: { xs: 'none', md: 'block' },
-          '& .MuiDrawer-paper': {
-            boxSizing: 'border-box',
-            width,
-            bgcolor: 'background.paper',
-            transition: 'width 0.22s ease',
-            overflowX: 'hidden',
-          },
-        }}
-      >
-        <NavContent collapsed={collapsed} onNavigate={undefined} onToggleCollapse={onToggleCollapse} isMobile={isMobile} />
-      </Drawer>
+      <div className="water-desktop-rail">
+        <NavContent collapsed={collapsed} onToggleCollapse={onToggleCollapse} isMobile={isMobile} />
+      </div>
     </Box>
   );
 }
