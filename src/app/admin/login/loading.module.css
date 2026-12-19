@@ -1,0 +1,21 @@
+.screen {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 50% 41%, #fff 12%, #f7fcfd 61%, #eaf7fa);
+  color: #102f42;
+}
+.overlay { position: fixed; inset: 0; z-index: 100; }
+.loader { position: relative; display: grid; place-items: center; width: clamp(182px, 27vw, 228px); aspect-ratio: 1; }
+.waterOrbit { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: center; }
+.waveLight { fill: #009fd5; }
+.waveDeep { fill: #076fa9; }
+.wordmark { position: relative; display: grid; text-align: center; justify-items: center; gap: 4px; }
+.wordmark strong { font-size: clamp(2.15rem, 6vw, 2.65rem); line-height: .94; letter-spacing: -.055em; font-weight: 850; }
+.wordmark span { font-size: clamp(.55rem, 1.8vw, .64rem); color: #386273; font-weight: 780; letter-spacing: .07em; }
+@media (prefers-reduced-motion: no-preference) {
+  .waterOrbit { animation: water-orbit 1.85s linear infinite; }
+}
+@keyframes water-orbit { to { transform: rotate(360deg); } }
+
+.stage{position:relative;display:grid;justify-items:center}.slow{position:absolute;top:100%;margin:.6rem 0 0;width:min(19rem,calc(100vw - 2rem));text-align:center;font-size:.9rem;font-weight:600;line-height:1.45;color:#315d70}

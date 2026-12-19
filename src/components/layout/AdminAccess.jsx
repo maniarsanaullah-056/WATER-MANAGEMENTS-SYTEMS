@@ -5,6 +5,7 @@ import Link from 'next/link';
 import WaterSplash from '../../app/WaterSplash';
 import { WaterDropRoundedIcon } from '../tailwind/icons';
 import styles from './AdminAccess.module.css';
+import DashboardLoader from '../../app/admin/login/DashboardLoader';
 
 const brand = 'Smart Water Management System';
 
@@ -15,7 +16,7 @@ export default function AdminAccess({ screen, setupAvailable, busy, error, authe
   const title = unavailable ? 'Connection unavailable' : loading ? 'Opening workspace' : setupAvailable ? 'Create admin' : 'Admin Login';
 
   return (
-    <div className={styles.shell}>
+    <><div className={styles.shell} inert={busy || undefined}>
       <header className={styles.header}>
         <div className={styles.nav}>
           <Link href="/" className={styles.brand}><span aria-hidden="true"><WaterDropRoundedIcon /></span>{brand}</Link>
@@ -33,7 +34,7 @@ export default function AdminAccess({ screen, setupAvailable, busy, error, authe
           <p className={styles.kicker}>Private admin workspace</p>
           <h1 id="admin-access-title">{title}</h1>
           {loading ? <p role="status" className={styles.help}>Checking admin session.</p> : unavailable ?
-            <><p className={styles.help}>The workspace could not reach the server.</p><button type="button" className={styles.submit} onClick={() => window.location.reload()}>Retry connection</button></> :
+            <><p className={styles.help}>The workspace could not load. Check your connection and retry.</p><button type="button" className={styles.submit} onClick={() => window.location.reload()}>Retry connection</button></> :
             <form className={styles.form} onSubmit={authenticate} aria-busy={busy}>
               <p className={styles.help}>{setupAvailable ? 'Create the one-time administrator account.' : 'Use your admin email and password to continue.'}</p>
               <div className={styles.field}>
@@ -59,5 +60,6 @@ export default function AdminAccess({ screen, setupAvailable, busy, error, authe
         </section>
       </main>
     </div>
+    {busy && <DashboardLoader overlay />}</>
   );
 }
