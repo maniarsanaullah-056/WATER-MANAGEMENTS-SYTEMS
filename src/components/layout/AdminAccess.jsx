@@ -49,7 +49,11 @@ export default function AdminAccess({ screen, setupAvailable, busy, error, authe
               </div>
               {setupAvailable && <div className={styles.field}><label htmlFor="admin-setup-key">Admin setup key</label><input id="admin-setup-key" name="setupKey" type="password" autoComplete="off" required /></div>}
               {error && <p className={styles.error} role="alert">{error}</p>}
-              <button className={styles.submit} disabled={busy}>{busy ? 'Please wait…' : setupAvailable ? 'Create admin' : 'Sign in'}<span aria-hidden="true">→</span></button>
+              <button type="submit" className={styles.submit} disabled={busy}>
+                {busy && <span className={styles.submitSpinner} aria-hidden="true" />}
+                {busy ? (setupAvailable ? 'Creating admin…' : 'Signing in…') : setupAvailable ? 'Create admin' : 'Sign in'}
+                {!busy && <span aria-hidden="true">→</span>}
+              </button>
             </form>}
           {(loading || unavailable) && error && <p className={styles.error} role="alert">{error}</p>}
         </section>

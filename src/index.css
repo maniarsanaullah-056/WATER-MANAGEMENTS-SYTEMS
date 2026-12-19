@@ -102,17 +102,6 @@
   .water-session-strip button { border:1px solid #9ec2d16b; border-radius:8px; padding:.3rem .7rem; }
   .water-session-strip button:hover { background:#ffffff16; }
   .water-auth { color:#11283a; min-height:100svh; display:grid; align-items:center; padding:1rem; background:radial-gradient(ellipse at 0 10%,#d8f7ef,transparent 45%),#eef4f8; }
-  .water-auth-frame { display:grid; width:min(100%,1000px); margin:auto; border-radius:24px; overflow:hidden; background:#fff; border:1px solid #d9e5ed; box-shadow:0 25px 80px #0a35431a; }
-  .water-auth-promo,.water-auth-body { padding:clamp(1.3rem,4vw,3.75rem); }
-  .water-auth-promo { display:flex; flex-direction:column; gap:1.15rem; justify-content:center; }
-  .water-auth-promo h2 { max-width:11ch; font-size:clamp(1.85rem,4vw,3.55rem); line-height:1.05; font-weight:780; letter-spacing:-.055em; }
-  .water-auth-body { align-self:center; }
-  .water-auth-input { margin-top:.4rem; width:100%; min-height:44px; padding:.65rem .8rem; border:1px solid #c9d9e2; border-radius:10px; background:#f7fafc; color:#11283a; font-weight:400; }
-  .water-auth-submit { min-height:46px; border-radius:11px; background:#096c67; color:white; font-weight:750; }
-  .water-auth-submit:hover:enabled { background:#085650; }
-  .water-auth-submit:disabled { opacity:.65; }
-  @media(min-width:760px) { .water-auth-frame { grid-template-columns:1fr 1fr; min-height:560px; } }
-  @media(max-width:759px) { .water-auth-promo h2 { max-width:22ch; } }
 }
 @media print {
   .water-topbar,.water-drawer,.water-button,.water-icon-button { display:none !important; }
