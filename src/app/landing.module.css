@@ -75,14 +75,25 @@
 .hero h1{color:#103b59;font-size:clamp(2.1rem,4.3vw,4.65rem);margin-top:.24em;max-width:15ch;overflow-wrap:normal}.hero h1 em{color:#066b70}.hero .intro{color:#254b61;margin-top:.65em}.hero .eyebrow,.hero .privateNote{color:#266072}.hero .eyebrow span{background:#0e7780;box-shadow:0 0 0 4px #b6e5e9}
 .hero .primary{background:#007980;border-color:#007980;color:#fff}.hero .primary:hover{background:#005b63;color:white}.hero .secondary{color:#165065;border-color:#78b4c2}.hero .secondary:hover{background:#ffffff75}.hero .heroActions{margin-top:18px}.hero .privateNote{margin-top:15px}
 .rippleArtwork{--ripple-cycle:6.4s;grid-column:1;grid-row:1;position:relative;align-self:stretch;display:grid;align-items:center;min-width:0}.rippleArtwork svg{display:block;width:100%;height:auto;overflow:hidden}
-.rippleControl{position:absolute;left:10%;bottom:8%;min-height:44px;padding:6px 12px;border:1px solid #62a3ad;border-radius:20px;background:#ebfafbee;color:#124959;font:inherit;font-size:.73rem;font-weight:750;cursor:pointer}.rippleControl:hover{background:#fff}
 .rippleDrop,.rippleRing,.rippleSpark,.impactCrest{transform-box:view-box;transform-origin:39.1% 55.3%;animation-duration:var(--ripple-cycle);animation-iteration-count:infinite;animation-fill-mode:both}
 .rippleDrop{animation-name:drop-on-surface;animation-timing-function:ease-in}.rippleRing{animation-name:rings-outward;animation-timing-function:ease-out}.rippleRing[data-ring="outer"]{animation-name:rings-outward-late}.rippleSpark{animation-name:impact-droplets;animation-timing-function:ease-out}.impactCrest{animation-name:photo-water-pulse;animation-timing-function:ease-in-out}
-.rippleArtwork[data-water-paused="true"] :is(.rippleDrop,.rippleRing,.rippleSpark,.impactCrest){animation-play-state:paused}
 @keyframes drop-on-surface{0%,5%{opacity:0;transform:translateY(-113px) scale(.66)}9%{opacity:1}28%{opacity:1;transform:translateY(-3px) scale(.82,1.19)}30%{opacity:0;transform:scale(1.25,.28)}100%{opacity:0;transform:translateY(-113px) scale(.66)}}
 @keyframes rings-outward{0%,27%{opacity:0;transform:scale(.18,.4)}31%{opacity:.95;transform:scale(.46,.7)}61%{opacity:0;transform:scale(1.60,1.45)}100%{opacity:0}}
 @keyframes rings-outward-late{0%,34%{opacity:0;transform:scale(.24,.43)}39%{opacity:.74;transform:scale(.49,.71)}76%{opacity:0;transform:scale(1.7,1.5)}100%{opacity:0}}
 @keyframes impact-droplets{0%,28%{opacity:0;transform:scale(.4)}35%{opacity:1;transform:translateY(-12px) scale(1.2)}45%{opacity:.7;transform:translateY(-17px) scale(1.8)}56%,100%{opacity:0;transform:translateY(0) scale(2.4)}}
 @keyframes photo-water-pulse{0%,26%,79%,100%{opacity:0;transform:scale(1)}36%{opacity:.94;transform:translateY(-9px) scale(1.035,1.1)}55%{opacity:.62;transform:translateY(2px) scale(1.06,.96)}69%{opacity:.43;transform:translateY(-2px) scale(1.03,1.02)}}
-@media(max-width:730px){.heroInner{grid-template-columns:minmax(0,1fr);gap:2px;padding-block:25px 14px}.heroInner>div:first-child.heroGlass{grid-column:1;grid-row:1;border-radius:22px 13px 22px 13px}.hero h1{font-size:clamp(2.15rem,8.8vw,3.9rem)}.rippleArtwork{grid-column:1;grid-row:2;width:min(100%,470px);margin:-3% auto 0}.rippleControl{bottom:8%}.nav .brandName{max-width:14em}}
-@media(prefers-reduced-motion:reduce){.rippleArtwork :is(.rippleDrop,.rippleRing,.rippleSpark,.impactCrest,.rippleControl){display:none;animation:none}}
+@media(max-width:730px){.heroInner{grid-template-columns:minmax(0,1fr);gap:2px;padding-block:25px 14px}.heroInner>div:first-child.heroGlass{grid-column:1;grid-row:1;border-radius:22px 13px 22px 13px}.hero h1{font-size:clamp(2.15rem,8.8vw,3.9rem)}.rippleArtwork{grid-column:1;grid-row:2;width:min(100%,470px);margin:-3% auto 0}.nav .brandName{max-width:14em}}
+@media(prefers-reduced-motion:reduce){.rippleArtwork :is(.rippleDrop,.rippleRing,.rippleSpark,.impactCrest){display:none;animation:none}}
+
+
+/* Reference-shaped landing navigation. Keep hero and other routes untouched. */
+.header{background:linear-gradient(105deg,#dcf0f7,#eefbff 44%,#e1f4f8);border-bottom:1px solid #c4e6ed}
+.header .nav{min-height:74px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.6fr) minmax(0,1.1fr);gap:14px}
+.header .brand{justify-self:start;gap:10px}.header .brandName{max-width:13em;color:#08374e}
+.header .brandMark{width:55px;height:56px;border:0;border-radius:0;color:#f5ffff;background:linear-gradient(155deg,#007784,#029ba3);clip-path:polygon(0 0,100% 0,100% 74%,72% 100%,8% 100%,0 88%);align-self:center}
+.header .navLinks{justify-self:center;gap:clamp(6px,1.45vw,20px)}.header .navLinks a{font-size:.84rem;font-weight:750;color:#184659;white-space:nowrap}
+.header .navLogin{--button-cut:14px;position:relative;isolation:isolate;justify-self:end;background:transparent;border:0;border-radius:4px;color:#fff;min-height:46px;padding-inline:18px;box-shadow:none}
+.header .navLogin::before,.header .navLogin::after{content:"";position:absolute;z-index:-1;pointer-events:none;clip-path:polygon(var(--button-cut) 0,100% 0,100% 100%,0 100%,0 var(--button-cut))}
+.header .navLogin::before{inset:0;background:#63d7de}.header .navLogin::after{inset:1px;background:linear-gradient(118deg,#007783,#00727b)}
+.header .navLogin:hover{background:transparent;color:#fff}.header .navLogin:hover::after{background:#005e67}
+@media(max-width:730px){.header .nav{grid-template-columns:minmax(0,1fr) auto;gap:0 8px;padding-block:7px 0}.header .brandMark{width:40px;height:41px}.header .brandName{font-size:clamp(.74rem,3.3vw,.94rem)}.header .navLinks{display:flex;grid-column:1/-1;grid-row:2;justify-content:center;justify-self:stretch;gap:12px}.header .navLinks a{min-height:44px;font-size:.76rem;padding-inline:6px}.header .navLogin{grid-column:2;grid-row:1;padding-inline:12px;font-size:.8rem;min-height:44px}.header .navLogin svg{width:15px;height:15px}}

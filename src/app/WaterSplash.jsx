@@ -1,13 +1,9 @@
-'use client';
-
-import { useState } from 'react';
 import styles from './landing.module.css';
 
 export default function WaterSplash() {
-  const [paused, setPaused] = useState(false);
 
   return (
-    <div className={styles.rippleArtwork} data-water-paused={paused ? 'true' : 'false'}>
+    <div className={styles.rippleArtwork}>
       <svg viewBox="141 128 276 246" aria-hidden="true" fill="none">
         <defs>
           <image id="ripple-reference" href="/water-ripple-reference.png" x="141" y="128" width="273" height="246" />
@@ -36,9 +32,6 @@ export default function WaterSplash() {
           </g>
         </g>
       </svg>
-      <button className={styles.rippleControl} type="button" onClick={() => setPaused(value => !value)}>
-        {paused ? 'Play water animation' : 'Pause water animation'}
-      </button>
     </div>
   );
 }
