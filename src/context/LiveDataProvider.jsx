@@ -1,5 +1,12 @@
 'use client';
 import AdminAccess from '../components/layout/AdminAccess';
+import DashboardLoader from '../app/admin/login/DashboardLoader';
+
+const authRequestOptions=()=>({signal:AbortSignal.timeout(12000)});
+const connectionProblem=e=>e.connectionError||e.timedOut||e.status>=500;
+const retryMessage=e=>e.timedOut
+  ? 'The server took too long to respond. Try signing in again.'
+  : 'Unable to reach the Water Management server. Check your connection and try signing in again.';
 import {useEffect,useRef,useState} from 'react';
 import {AppDataContext} from './AppDataContext';
 import {waterApi} from '../services/waterApi';
@@ -16,20 +23,21 @@ export default function LiveDataProvider({children}){
   const [state,setState]=useState(null),[account,setAccount]=useState(null),[screen,setScreen]=useState('loading');
   const [setupAvailable,setSetupAvailable]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false);
   const gate=useRef(false), needsReload=useRef(false);
-  async function refresh(){
-    try{const snapshot=await waterApi('/bootstrap');setState(snapshot);needsReload.current=false;setError('');}
+  async function refresh(options){
+    try{const snapshot=await waterApi('/bootstrap',undefined,options);setState(snapshot);needsReload.current=false;setError('');}
     catch(e){if(e.status===401){setState(null);setAccount(null);setScreen('signin');}throw e;}
   }
   useEffect(()=>{let current=true;
     (async()=>{
       try{
-        const {admin}=await waterApi('/auth/me');
-        const snapshot=await waterApi('/bootstrap');
+        const options=authRequestOptions();
+        const {admin}=await waterApi('/auth/me',undefined,options);
+        const snapshot=await waterApi('/bootstrap',undefined,options);
         if(current){setAccount(admin);setState(snapshot);setScreen('ready');}
       }catch(e){
         if(!current)return;
         if(e.status===401){setScreen('signin');try{const config=await waterApi('/auth/status');if(current)setSetupAvailable(config.setupAvailable);}catch(err){if(current)setError(err.message);}}
-        else{setError(e.message);setScreen('unavailable');}
+        else{setError(connectionProblem(e)?'Unable to connect to the workspace. Check your connection and retry.':e.message);setScreen('unavailable');}
       }
     })();
     return()=>{current=false;};
@@ -58,14 +66,30 @@ export default function LiveDataProvider({children}){
     const data=new FormData(event.currentTarget);
     const payload={email:data.get('email'),password:data.get('password')};
     if(setupAvailable)payload.setupKey=data.get('setupKey');
+    const feedbackStarted=performance.now();
+    const options=authRequestOptions();
+    let loginConfirmed=false;
     gate.current=true;setBusy(true);setError('');
     try{
-      const {admin}=await waterApi('/auth/'+(setupAvailable?'signup':'signin'),payload);
+      const {admin}=await waterApi('/auth/'+(setupAvailable?'signup':'signin'),payload,options);
+      loginConfirmed=true;
       setSetupAvailable(false);setAccount(admin);
-      await refresh();setScreen('ready');
+      await refresh(options);
+      const remainingFeedback=500-(performance.now()-feedbackStarted);
+      if(remainingFeedback>0)await new Promise(resolve=>setTimeout(resolve,remainingFeedback));
+      setScreen('ready');
     }catch(e){
-      setError(e.message);
-      if(e.status===409)setSetupAvailable(false);
+      if (e.status===401 && loginConfirmed) {
+        setError('Your session could not be loaded. Please sign in again.');
+      } else if (loginConfirmed || (setupAvailable && connectionProblem(e))) {
+        setError(loginConfirmed
+          ? 'You signed in, but the workspace could not load. Retry the connection.'
+          : 'We could not confirm admin setup. Retry the connection before trying again.');
+        setScreen('unavailable');
+      } else {
+        setError(connectionProblem(e)?retryMessage(e):e.message);
+        if(e.status===409)setSetupAvailable(false);
+      }
     }finally{gate.current=false;setBusy(false);}
   }
   async function signOut(){
@@ -74,6 +98,7 @@ export default function LiveDataProvider({children}){
     try{await waterApi('/auth/signout',{});setState(null);setAccount(null);setScreen('signin');setError('');needsReload.current=false;}
     catch(e){setError(e.message);}finally{gate.current=false;setBusy(false);}
   }
+  if(screen==='loading')return <DashboardLoader />;
   if(screen!=='ready'||!state)return <AdminAccess {...{screen,setupAvailable,busy,error,authenticate}} />;
   const value={...empty,...state, live:true, saveBusy:busy, exportAll:()=>exportData(state)};
   for(const name of raw)value[name]=(data={})=>action(name,numberFields(data));
