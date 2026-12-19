@@ -3,7 +3,7 @@ import AdminAccess from '../components/layout/AdminAccess';
 import DashboardLoader from '../app/admin/login/DashboardLoader';
 
 const localDevelopment=process.env.NODE_ENV==='development';
-const authRequestOptions=()=>({signal:AbortSignal.timeout(localDevelopment?1000:12000)});
+const authRequestOptions=()=>({signal:AbortSignal.timeout(12000)});
 const connectionProblem=e=>e.connectionError||e.timedOut||e.status>=500;
 const retryMessage=e=>e.timedOut
   ? 'The server took too long to respond. Try signing in again.'
