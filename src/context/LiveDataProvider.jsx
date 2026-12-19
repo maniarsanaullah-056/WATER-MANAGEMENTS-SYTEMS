@@ -2,6 +2,7 @@
 import AdminAccess from '../components/layout/AdminAccess';
 import DashboardLoader from '../app/admin/login/DashboardLoader';
 
+const localDevelopment=process.env.NODE_ENV==='development';
 const authRequestOptions=()=>({signal:AbortSignal.timeout(12000)});
 const connectionProblem=e=>e.connectionError||e.timedOut||e.status>=500;
 const retryMessage=e=>e.timedOut
@@ -29,14 +30,14 @@ export default function LiveDataProvider({children}){
   }
   useEffect(()=>{let current=true;
     (async()=>{
+      const options=authRequestOptions();
       try{
-        const options=authRequestOptions();
         const {admin}=await waterApi('/auth/me',undefined,options);
         const snapshot=await waterApi('/bootstrap',undefined,options);
         if(current){setAccount(admin);setState(snapshot);setScreen('ready');}
       }catch(e){
         if(!current)return;
-        if(e.status===401){setScreen('signin');try{const config=await waterApi('/auth/status');if(current)setSetupAvailable(config.setupAvailable);}catch(err){if(current)setError(err.message);}}
+        if(e.status===401){setScreen('signin');try{const config=await waterApi('/auth/status',undefined,localDevelopment?options:undefined);if(current)setSetupAvailable(config.setupAvailable);}catch(err){if(current)setError(err.message);}}
         else{setError(connectionProblem(e)?'Unable to connect to the workspace. Check your connection and retry.':e.message);setScreen('unavailable');}
       }
     })();

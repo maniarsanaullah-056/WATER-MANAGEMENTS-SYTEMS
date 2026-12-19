@@ -76,10 +76,11 @@ function useSx(sx){
   },[id,source]);
   return source?id:'';
 }
-function Element({component:Tag='div',sx,className,children,color,variant,gutterBottom,noWrap,align,...props}){
+function Element({component:Tag='div',sx,className,children,color,variant,gutterBottom,noWrap,align,alignItems,justifyContent,flexWrap,...props}){
   const overrides=[];
   if(typeof color==='string'&&color.trim())overrides.push({color});
   if(typeof align==='string'&&align.trim())overrides.push({textAlign:align});
+  if(alignItems!=null||justifyContent!=null||flexWrap!=null)overrides.push({alignItems,justifyContent,flexWrap});
   if(sx!=null)overrides.push(sx);
   const styles=useSx(overrides);
   return <Tag className={cx(className,styles,gutterBottom&&'mb-2',noWrap&&'truncate')} {...props}>{children}</Tag>;
@@ -90,7 +91,7 @@ export function ThemeProvider({theme,children}){
 }
 export const CssBaseline=()=>null;
 export const Box=Element;
-export function Stack({spacing:space=0,direction='column',sx,alignItems,justifyContent,flexWrap,divider,...props}){
+export function Stack({spacing:space=0,direction='column',sx,alignItems,justifyContent,flexWrap,divider,useFlexGap:_useFlexGap,...props}){
   const children=divider?Children.toArray(props.children).flatMap((c,i)=>i?[<span key={'divider'+i}>{divider}</span>,c]:[c]):props.children;
   return <Element {...props} sx={[{display:'flex',flexDirection:direction,gap:space,alignItems,justifyContent,flexWrap},sx]}>{children}</Element>;
 }
