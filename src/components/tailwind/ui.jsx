@@ -1,7 +1,8 @@
 'use client';
 
 import { Children, createContext, isValidElement, useContext, useEffect, useId, useInsertionEffect, useRef } from 'react';
-import { ThemeContext, useTheme, breakpoints } from '../../theme/theme';
+import { ThemeContext, createAppTheme, useTheme, breakpoints } from '../../theme/theme';
+import { CloseRoundedIcon } from './icons';
 export { alpha, useTheme, useMediaQuery } from '../../theme/theme';
 
 const cx = (...list) => list.filter(Boolean).join(' ');
@@ -54,24 +55,33 @@ function rules(item,selector,theme){
   }
   return (base?selector+'{'+base+'}':'')+extra;
 }
-const injected=new Set();
+const injectedBySheet=new WeakMap();
+const fallbackTheme=createAppTheme();
 function useSx(sx){
-  const theme=useTheme();
+  const suppliedTheme=useTheme();
+  const theme=suppliedTheme?.palette ? suppliedTheme : fallbackTheme;
   const source=rules(sx,'.water-sx-token',theme);
   let h=5381;
   for(let i=0;i<source.length;i++)h=((h*33)^source.charCodeAt(i))>>>0;
   const id='water-sx-'+h.toString(36);
   useInsertionEffect(()=>{
-    if(!source||injected.has(id))return;
+    if(!source)return;
     let sheet=document.getElementById('water-dynamic-styles');
     if(!sheet){sheet=document.createElement('style');sheet.id='water-dynamic-styles';document.head.append(sheet);}
+    let injected=injectedBySheet.get(sheet);
+    if(!injected){injected=new Set();injectedBySheet.set(sheet,injected);}
+    if(injected.has(id))return;
     sheet.append(document.createTextNode(source.replaceAll('water-sx-token',id)));
     injected.add(id);
   },[id,source]);
   return source?id:'';
 }
 function Element({component:Tag='div',sx,className,children,color,variant,gutterBottom,noWrap,align,...props}){
-  const styles=useSx([color?{color}:null,align?{textAlign:align}:null,sx]);
+  const overrides=[];
+  if(typeof color==='string'&&color.trim())overrides.push({color});
+  if(typeof align==='string'&&align.trim())overrides.push({textAlign:align});
+  if(sx!=null)overrides.push(sx);
+  const styles=useSx(overrides);
   return <Tag className={cx(className,styles,gutterBottom&&'mb-2',noWrap&&'truncate')} {...props}>{children}</Tag>;
 }
 export function ThemeProvider({theme,children}){
@@ -103,7 +113,7 @@ export function Card(props){return <Paper {...props} className={cx('water-card o
 export function CardContent(props){return <Element {...props} className={cx('water-card-content p-4 md:p-5',props.className)}/>;}
 export function Button({variant='text',color='primary',size='medium',startIcon,endIcon,fullWidth,type='button',children,sx,component='button',...props}){
   const accent=lookup(useTheme(),color+'.main');
-  return <Element {...props} component={component} type={component==='button'?type:undefined} sx={sx} style={{'--button-tone':accent?.includes('.')?'var(--water-primary)':accent,...props.style}} className={cx('water-button',variant==='contained'?'water-button-fill':variant==='outlined'?'water-button-outline':'water-button-text',size==='small'?'px-2.5 py-1.5 text-xs':'px-3.5 py-2 text-sm',fullWidth&&'w-full',props.className)}>{startIcon}{children}{endIcon}</Element>;
+  return <Element {...props} component={component} type={component==='button'?type:undefined} sx={sx} style={{'--button-tone':accent?.includes('.')?'var(--water-primary)':accent,...props.style}} className={cx('water-button',variant==='contained'?'water-button-fill':variant==='outlined'?'water-button-outline':'water-button-text',size==='small'?'water-button-compact px-2.5 py-1.5 text-xs':'px-3.5 py-2 text-sm',fullWidth&&'w-full',props.className)}>{startIcon}{children}{endIcon}</Element>;
 }
 export function IconButton({size='medium',children,sx,color='inherit',edge,...props}){
   const tone=lookup(useTheme(),color+'.main');
@@ -124,7 +134,7 @@ export function TextField({label,select=false,multiline=false,minRows,rows,size=
   const fallback=useId();
   const controlId=id||fallback;
   const controlSx=useSx(sx);
-  const native={...inputProps,...slotProps?.htmlInput,...props,id:controlId,placeholder, 'aria-label':props['aria-label']||(!label?placeholder:undefined),'aria-invalid':error||undefined,'aria-describedby':helperText?controlId+'-help':undefined,className:'water-native-input'};
+  const native={...inputProps,...slotProps?.htmlInput,...props,id:controlId,placeholder, 'aria-label':props['aria-label']??slotProps?.htmlInput?.['aria-label']??inputProps?.['aria-label']??(!label?placeholder:undefined),'aria-invalid':error||undefined,'aria-describedby':helperText?controlId+'-help':undefined,className:'water-native-input'};
   if(select){delete native.type;delete native.placeholder;}
   if(multiline){delete native.type;}
   return <label htmlFor={controlId} className={cx('water-field',fullWidth&&'w-full',controlSx)}>
@@ -134,7 +144,7 @@ export function TextField({label,select=false,multiline=false,minRows,rows,size=
       {select?<select {...native}>{Children.map(children,child=>isValidElement(child)&&child.type===MenuItem?<option value={child.props.value} disabled={child.props.disabled}>{child.props.children}</option>:child)}</select>:multiline?<textarea {...native} rows={rows||minRows||3}/>:<input {...native}/>}
       {InputProps?.endAdornment||slotProps?.input?.endAdornment}
     </span>
-    {helperText&&<span id={controlId+'-help'} className={cx('text-xs',error?'text-red-600':'text-[var(--water-muted)]')}>{helperText}</span>}
+    {helperText&&<span id={controlId+'-help'} className={cx('water-field-helper text-xs',error?'text-red-600':'text-[var(--water-muted)]')}>{helperText}</span>}
   </label>;
 }
 export function MenuItem({value,selected,dense,children,...props}){return <Element {...props} component="button" type="button" role="menuitem" aria-current={selected?'true':undefined} className={cx('water-menu-item',dense&&'py-1',props.className)}>{children}</Element>;}
@@ -151,16 +161,35 @@ export function Menu({anchorEl,open,onClose,PaperProps,MenuListProps,anchorOrigi
   const r=anchorEl.getBoundingClientRect(), left=transformOrigin?.horizontal==='left'?Math.max(12,r.left):undefined;
   return <div ref={panelRef} role="menu" aria-label={MenuListProps?.['aria-label']||'Actions'} className={cx('water-menu',css)} style={{top:r.bottom+6,left,right:left===undefined?Math.max(12,window.innerWidth-r.right):undefined}}>{children}</div>;
 }
+const DialogHeading=createContext(undefined);
 export function Dialog({open,onClose,fullWidth,maxWidth='sm',children,sx,PaperProps,...props}){
   const ref=useRef(null);
+  const titleId=useId();
   const cls=useSx([PaperProps?.sx,sx]);
-  useEffect(()=>{const el=ref.current;if(open&&el&&!el.open)el.showModal();else if(!open&&el?.open)el.close();},[open]);
+  useEffect(()=>{
+    const element=ref.current;
+    if(open&&element&&!element.open)element.showModal();
+    else if(!open&&element?.open)element.close();
+  },[open]);
   const width={xs:'min(420px, calc(100vw - 24px))',sm:'min(600px, calc(100vw - 24px))',md:'min(900px, calc(100vw - 24px))',lg:'min(1120px, calc(100vw - 24px))'}[maxWidth];
-  return <dialog {...props} aria-label={props['aria-label']||'Details'} ref={ref} className={cx('water-dialog',cls,props.className)} style={{width:fullWidth?width:undefined,maxWidth:width}} onCancel={(e)=>{e.preventDefault();onClose?.(e);}} onClick={(e)=>{if(e.target===e.currentTarget)onClose?.(e);}}><div className="water-dialog-body">{open?children:null}</div></dialog>;
+  return (
+    <dialog {...props} aria-label={props['aria-label']} aria-labelledby={props['aria-labelledby']??(props['aria-label']?undefined:titleId)}
+      ref={ref} className={cx('water-dialog',cls,props.className)} style={{width:fullWidth?width:undefined,maxWidth:width,...props.style}}
+      onCancel={(event)=>{event.preventDefault();onClose?.(event);}}
+      onClick={(event)=>{if(event.target===event.currentTarget)onClose?.(event);}}>
+      <div className="water-dialog-body">
+        <DialogHeading.Provider value={titleId}>{open?children:null}</DialogHeading.Provider>
+        {open&&onClose&&<button type="button" className="water-dialog-close" aria-label="Close dialog" onClick={onClose}><CloseRoundedIcon fontSize="small" /></button>}
+      </div>
+    </dialog>
+  );
 }
-export function DialogTitle(props){return <Element {...props} component="h2" className={cx('px-5 pt-5 text-xl font-bold',props.className)}/>;}
-export function DialogContent({dividers,...props}){return <Element {...props} className={cx('overflow-y-auto px-5 py-4',dividers&&'border-y border-[var(--water-border)]',props.className)}/>;}
-export function DialogActions(props){return <Element {...props} className={cx('flex flex-wrap justify-end gap-2 px-5 pb-5',props.className)}/>;}
+export function DialogTitle(props){
+  const titleId=useContext(DialogHeading);
+  return <Element {...props} id={titleId??props.id} component="h2" className={cx('water-dialog-title px-5 pt-5 text-xl font-bold',props.className)}/>;
+}
+export function DialogContent({dividers,...props}){return <Element {...props} className={cx('water-dialog-content overflow-y-auto px-5 py-4',dividers&&'border-y border-[var(--water-border)]',props.className)}/>;}
+export function DialogActions(props){return <Element {...props} className={cx('water-dialog-actions flex flex-wrap justify-end gap-2 px-5 pb-5',props.className)}/>;}
 export function Drawer({variant,open,onClose,anchor,ModalProps,children,sx}){
   const cls=useSx(sx);
   if(!open)return null;

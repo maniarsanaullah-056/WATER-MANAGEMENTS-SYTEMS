@@ -3,7 +3,7 @@ import { alpha } from '../tailwind/ui';
 
 export default function StatCard({ title, value, subtitle, icon, color = 'primary', trend }) {
   return (
-    <Card sx={{ height: '100%' }}>
+    <Card className="water-metric-card" data-tone={color} sx={{ height: '100%' }}>
       <CardContent sx={{ p: 2.25, '&:last-child': { pb: 2.25 } }}>
         <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1.5 }}>
           <Box sx={{ minWidth: 0 }}>

@@ -98,9 +98,6 @@
   .water-shell[data-mode=dark] .water-button-text { color:#a5ebe3; }
   .water-shell[data-mode=dark] .water-chip { color:color-mix(in srgb,var(--chip-tone,var(--water-muted)) 62%,white); }
 
-  .water-session-strip { background:#102c40; color:#e1f1f5; }
-  .water-session-strip button { border:1px solid #9ec2d16b; border-radius:8px; padding:.3rem .7rem; }
-  .water-session-strip button:hover { background:#ffffff16; }
   .water-auth { color:#11283a; min-height:100svh; display:grid; align-items:center; padding:1rem; background:radial-gradient(ellipse at 0 10%,#d8f7ef,transparent 45%),#eef4f8; }
 }
 @media print {
@@ -109,3 +106,125 @@
   .water-shell { background:white; color:black; }
 }
 
+
+
+/* Scoped workspace chrome; public and auth routes do not use these hooks. */
+.water-workspace-layout{min-height:100svh;align-items:stretch}
+.water-workspace-main{min-width:0}
+.water-sidebar-track{position:relative;align-self:stretch;min-width:0}
+.water-desktop-rail{display:none}
+.water-sidebar-menu{min-height:0;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#4d7585 transparent}
+.water-sidebar-foot{flex-shrink:0}
+.water-workspace-layout .water-topbar{z-index:30;border-bottom:1px solid var(--water-border)}
+@media(min-width:900px){
+  .water-sidebar-track{flex:0 0 var(--water-rail-width);width:var(--water-rail-width);background:#0c2132}
+  .water-desktop-rail{position:sticky;top:0;display:block;width:100%;height:100vh;height:100dvh;overflow:hidden}
+}
+@media(max-width:899.98px){.water-sidebar-track{width:0;flex:0 0 0}.water-sidebar-track .water-drawer-temp .water-drawer-panel{width:min(272px,85vw)}}
+.water-workspace-layout .water-sidebar .water-nav-item{border:1px solid transparent}
+.water-workspace-layout .water-sidebar .water-nav-item:hover{border-color:#87e1dd42;background:#90e4e51a}
+.water-workspace-layout .water-sidebar .water-nav-item[aria-current=page]{border-color:#8be8de72;background:#76d7ca24;box-shadow:none}
+.water-workspace-layout .water-sidebar .water-nav-item:focus-visible{outline-color:#88ece0;outline-offset:-2px}
+.water-topbar .water-signout{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;min-width:40px;padding:0 9px;flex:none;border:1px solid var(--water-border);border-radius:11px;color:var(--water-text);font-size:.78rem;font-weight:750;background:var(--water-paper)}
+.water-topbar .water-signout:hover:enabled{background:var(--water-hover);border-color:var(--water-primary);color:var(--water-primary)}
+.water-topbar .water-signout:disabled{opacity:.55}
+.water-topbar .water-signout-label{display:none}
+@media(min-width:1200px){.water-topbar .water-signout-label{display:inline}}
+@media(max-width:430px){.water-workspace-layout .water-topbar>div{gap:5px;padding-inline:8px}.water-workspace-layout .water-topbar .water-icon-button{width:34px;height:40px}.water-topbar .water-signout{min-width:36px;padding-inline:6px}}
+.water-workspace-layout .water-page-header:not(.water-waves){padding-bottom:.85rem;border-bottom:1px solid var(--water-border)}
+.water-workspace-layout .water-page-header.water-waves{border:1px solid #68cacc46;box-shadow:0 15px 32px #0a454325}
+.water-workspace-layout .water-metric-card{--metric-accent:var(--water-primary);position:relative;background:linear-gradient(145deg,color-mix(in srgb,var(--metric-accent) 7%,var(--water-paper)),var(--water-paper) 57%);box-shadow:0 4px 14px #0b23320c}
+.water-workspace-layout .water-metric-card::before{content:"";display:block;position:absolute;inset:0 auto 0 0;width:3px;background:var(--metric-accent);opacity:.79;pointer-events:none}
+.water-workspace-layout .water-metric-card[data-tone=success]{--metric-accent:#16926c}
+.water-workspace-layout .water-metric-card[data-tone=info]{--metric-accent:#2b85c9}
+.water-workspace-layout .water-metric-card[data-tone=secondary]{--metric-accent:#7462bb}
+.water-workspace-layout .water-metric-card[data-tone=warning]{--metric-accent:#b27813}
+.water-workspace-layout .water-metric-card[data-tone=error]{--metric-accent:#cc5460}
+.water-workspace-layout .water-app-content :is(.water-card,.water-hover-panel):focus-within,.water-workspace-layout .water-metric-link:focus-visible .water-metric-card{border-color:var(--metric-accent,var(--water-primary))}
+@media(hover:hover){.water-workspace-layout .water-app-content :is(.water-card,.water-hover-panel):hover,.water-workspace-layout .water-metric-link:hover .water-metric-card{border-color:var(--metric-accent,var(--water-primary));box-shadow:0 8px 23px #16445a20}}
+@media(prefers-reduced-motion:no-preference){
+ .water-sidebar-track{transition:width .21s ease,flex-basis .21s ease}
+ .water-workspace-layout .water-app-content :is(.water-card,.water-hover-panel){transition:border-color .2s,box-shadow .2s,transform .2s}
+ .water-workspace-layout .water-sidebar .water-nav-item,.water-topbar .water-signout{transition:background .19s,color .19s,border-color .19s}
+ .water-workspace-layout .water-overview-primary>div{animation:water-stat-arrive .33s ease-out both}
+ .water-workspace-layout .water-overview-primary>div:nth-child(2){animation-delay:.035s}
+ .water-workspace-layout .water-overview-primary>div:nth-child(3){animation-delay:.07s}
+ .water-workspace-layout .water-overview-primary>div:nth-child(4){animation-delay:.105s}
+ @media(hover:hover){.water-workspace-layout .water-metric-link:hover .water-metric-card{transform:translateY(-2px)}}
+}
+@keyframes water-stat-arrive{from{transform:translateY(7px);opacity:.65}to{transform:none;opacity:1}}
+@media print{.water-sidebar-track{display:none}.water-topbar .water-signout{display:none}}
+
+
+/* Shared section surfaces across Customers, Riders, Inventory, and other workspace pages. */
+.water-workspace-layout .water-app-content .water-panel:not(.water-metric-card){border-color:var(--water-border)}
+.water-workspace-layout .water-app-content .water-panel:not(.water-metric-card):focus-within{border-color:var(--water-primary)}
+.water-workspace-layout .water-table thead th{background:color-mix(in srgb,var(--water-primary) 7%,var(--water-paper));color:var(--water-text)}
+.water-workspace-layout .water-table tbody tr:focus-within{background:var(--water-hover)}
+.water-topbar .water-signout{border-color:color-mix(in srgb,var(--water-primary) 22%,var(--water-border));background:color-mix(in srgb,var(--water-primary) 5%,var(--water-paper));font-weight:800}
+.water-topbar .water-signout svg{display:block}
+.water-topbar .water-signout:hover:enabled{color:var(--water-text);border-color:color-mix(in srgb,#bd5663 76%,var(--water-border));background:color-mix(in srgb,#bd5663 9%,var(--water-paper))}
+@media(hover:hover){.water-workspace-layout .water-app-content .water-panel:not(.water-metric-card):hover{border-color:color-mix(in srgb,var(--water-primary) 66%,var(--water-border));box-shadow:inset 3px 0 0 color-mix(in srgb,var(--water-primary) 66%,transparent),0 6px 18px #16606e16}}
+@media(prefers-reduced-motion:no-preference){.water-workspace-layout .water-app-content .water-panel:not(.water-metric-card){transition:border-color .2s,box-shadow .2s}.water-workspace-layout .water-table tbody tr{transition:background-color .18s}}
+
+
+/* Keep workspace headings legible in both themes. */
+.water-topbar-title{display:block;line-height:1.24;font-weight:850;letter-spacing:-.025em;color:var(--water-text);font-size:clamp(1rem,1.45vw,1.25rem);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.water-topbar-date{display:block;color:var(--water-muted);font-size:.72rem;line-height:1.4;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.water-workspace-layout .water-topbar{color:var(--water-text)}
+.water-workspace-layout .water-page-header:not(.water-waves) :is(h1,h2){color:var(--water-text)}
+.water-workspace-layout .water-page-header.water-waves :is(h1,h2){color:#f8fcff}
+.water-workspace-layout .recharts-cartesian-axis-tick-value{fill:var(--water-muted)}
+.water-workspace-layout .recharts-cartesian-grid line{stroke:var(--water-border)}
+.water-workspace-layout .recharts-default-tooltip{background:var(--water-paper)!important;border-color:var(--water-border)!important;color:var(--water-text)!important}
+.water-workspace-layout .recharts-tooltip-label{color:var(--water-text)!important}
+.water-shell[data-mode=dark] .water-workspace-layout .water-topbar{background:#171d28;color:#f6f8fc}
+.water-shell[data-mode=dark] .water-workspace-layout .water-page-header.water-waves{background:radial-gradient(ellipse at 102% 110%,#743244,transparent 60%),linear-gradient(124deg,#181d2a,#352532);border-color:#e2849b5b;box-shadow:0 14px 34px #05091166;color:#f6f8fc}
+.water-shell[data-mode=dark] .water-workspace-layout .water-page-header.water-waves .water-page-kicker{color:#ffc3d0!important}
+.water-shell[data-mode=dark] .water-workspace-layout .water-page-header.water-waves::after{border-color:#ed9aad80;box-shadow:0 0 0 19px #ed9aad37,0 0 0 39px #ed9aad26,0 0 0 61px #ed9aad1d,0 0 0 84px #ed9aad13}
+.water-shell[data-mode=dark] .water-workspace-layout .water-sidebar{background:linear-gradient(160deg,#20232e,#121822 80%)}
+.water-shell[data-mode=dark] .water-workspace-layout .water-sidebar-track{background:#121822}
+.water-shell[data-mode=dark] .water-workspace-layout .water-sidebar .water-nav-item[aria-current=page]{color:#ffd5de;background:#da829734;border-color:#f0879b85}
+.water-shell[data-mode=dark] .water-workspace-layout .water-sidebar .water-nav-item:hover{border-color:#d78a9e75}
+.water-shell[data-mode=dark] .water-workspace-layout .water-app-content .water-panel:not(.water-metric-card):is(:hover,:focus-within){border-color:#d38b9e;box-shadow:inset 2px 0 0 #d38b9e70,0 7px 20px #0004}
+@media(max-width:430px){.water-topbar-title{font-size:.94rem}.water-topbar-date{font-size:.65rem}}
+
+
+/* Shared workspace controls and modal surfaces. */
+.water-workspace-layout :is(.water-button,.water-icon-button,.water-signout,.water-dialog-close){outline-offset:3px}
+.water-workspace-layout .water-button{min-height:42px;border-radius:11px;letter-spacing:.006em;line-height:1.25}
+.water-workspace-layout .water-button.water-button-compact{min-height:34px;border-radius:9px}
+.water-workspace-layout .water-button-fill{background:linear-gradient(145deg,var(--button-tone,var(--water-primary)),color-mix(in srgb,var(--button-tone,var(--water-primary)) 83%,#0a2437));box-shadow:0 3px 8px #102d3820}
+.water-workspace-layout .water-button-fill:hover:enabled{filter:brightness(1.06);box-shadow:0 5px 14px #102d3838}
+.water-workspace-layout :is(.water-button-outline,.water-button-text):hover:enabled{border-color:color-mix(in srgb,var(--button-tone,var(--water-primary)) 62%,var(--water-border));background:var(--water-hover)}
+.water-workspace-layout .water-button:disabled{cursor:not-allowed;box-shadow:none}
+.water-workspace-layout .water-button [aria-hidden=true] svg{flex:none}
+.water-workspace-layout .water-button:focus-visible,.water-workspace-layout .water-icon-button:focus-visible,.water-workspace-layout .water-dialog-close:focus-visible{outline:2px solid var(--water-primary)}
+.water-workspace-layout .water-field{gap:6px}
+.water-workspace-layout .water-field-label{font-size:.8rem;font-weight:730;line-height:1.3}
+.water-workspace-layout :is(.water-field-control,.water-form-native){min-height:44px;border-radius:11px;color:var(--water-text);background:color-mix(in srgb,var(--water-paper) 93%,var(--water-hover));border-color:var(--water-border)}
+.water-workspace-layout .water-field-small{min-height:37px}
+.water-workspace-layout :is(.water-field-control,.water-form-native):hover{border-color:color-mix(in srgb,var(--water-primary) 43%,var(--water-border))}
+.water-workspace-layout .water-field-control:focus-within,.water-workspace-layout .water-form-native:focus-visible{background:var(--water-paper);border-color:var(--water-primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--water-primary) 19%,transparent)}
+.water-workspace-layout .water-field-control.water-field-error{border-color:#cf5262;box-shadow:0 0 0 2px #cf52621c}
+.water-workspace-layout .water-field-helper{line-height:1.35}
+.water-workspace-layout .water-dialog{max-height:min(90dvh,860px);max-width:calc(100vw - 24px);border-radius:20px;box-shadow:0 23px 80px #061b3266;overflow:hidden;overscroll-behavior:contain}
+.water-workspace-layout .water-dialog::backdrop{background:#071a2c8c;backdrop-filter:blur(3px)}
+.water-workspace-layout .water-dialog-body{position:relative;display:flex;flex-direction:column;max-height:min(90dvh,860px);isolation:isolate}
+.water-workspace-layout .water-dialog-title{flex:none;margin:0;padding:.95rem 3.3rem .85rem 1.35rem;border-bottom:1px solid var(--water-border);background:linear-gradient(130deg,var(--water-paper),color-mix(in srgb,var(--water-paper) 87%,var(--water-primary)));color:var(--water-text);font-size:clamp(1.1rem,2.5vw,1.35rem);font-weight:830;line-height:1.25;overflow-wrap:anywhere}
+.water-workspace-layout .water-dialog-content{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:1rem 1.35rem}
+.water-workspace-layout .water-dialog-actions{flex:none;border-top:1px solid var(--water-border);background:color-mix(in srgb,var(--water-paper) 76%,var(--water-hover));padding:.75rem 1.35rem}
+.water-workspace-layout .water-dialog-actions .water-button{min-height:44px}
+.water-workspace-layout .water-dialog-close{position:absolute;top:.52rem;right:.6rem;width:44px;height:44px;display:grid;place-items:center;z-index:2;border-radius:10px;border:1px solid transparent;background:transparent;color:var(--water-muted)}
+.water-workspace-layout .water-dialog-close:hover{background:var(--water-hover);border-color:var(--water-border);color:var(--water-text)}
+.water-shell[data-mode=dark] .water-workspace-layout .water-field-helper.text-red-600{color:#ffacb8}
+.water-shell[data-mode=dark] .water-workspace-layout .water-field-control:focus-within{border-color:#ef9aac}
+@media(max-width:480px){.water-workspace-layout .water-dialog{border-radius:15px;max-height:calc(100dvh - 20px)}.water-workspace-layout .water-dialog-body{max-height:calc(100dvh - 20px)}.water-workspace-layout :is(.water-dialog-title,.water-dialog-content,.water-dialog-actions){padding-left:.95rem}.water-workspace-layout :is(.water-dialog-actions,.water-dialog-content){padding-right:.95rem}}
+@media(prefers-reduced-motion:no-preference){
+ .water-workspace-layout :is(.water-button,.water-icon-button,.water-form-native,.water-field-control,.water-dialog-close){transition:background .16s,border-color .16s,box-shadow .16s,transform .16s,color .16s}
+ .water-workspace-layout .water-button:active:enabled{transform:translateY(1px)}
+ .water-workspace-layout .water-dialog[open]{animation:water-dialog-arrive .2s cubic-bezier(.21,.8,.31,1) both}
+ .water-workspace-layout .water-dialog[open]::backdrop{animation:water-dialog-backdrop .17s ease-out both}
+}
+@keyframes water-dialog-arrive{from{opacity:.1;transform:translateY(9px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes water-dialog-backdrop{from{opacity:0}to{opacity:1}}

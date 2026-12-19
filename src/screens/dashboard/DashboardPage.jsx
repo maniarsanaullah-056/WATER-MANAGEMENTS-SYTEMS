@@ -219,7 +219,7 @@ export default function DashboardPage() {
 
       <CollectionBreakdown summary={channelSummary} />
 
-      <section className="mb-5 rounded-2xl border border-[var(--water-border)] bg-[var(--water-paper)] p-4" aria-label="Customer pickups">
+      <section className="water-hover-panel mb-5 rounded-2xl border border-[var(--water-border)] bg-[var(--water-paper)] p-4" aria-label="Customer pickups">
         <h2 className="mb-3 text-lg font-bold">Customer pickups / selected period</h2>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
           {[['12L cans', formatNumber(pickup12)], ['19L cans', formatNumber(pickup19)], ['Water handed over', formatNumber(pickup12 * 12 + pickup19 * 19) + ' L'], ['Pickup collection', formatCurrency(pickupCollection)], ['Recorded pickup costs', formatCurrency(pickupCosts)], ['Pickup revenue less direct costs', formatCurrency(pickupRevenue - pickupCosts)]].map(([label,value]) => <div key={label} className="rounded-xl bg-[var(--water-hover)] p-3"><p className="text-xs text-[var(--water-muted)]">{label}</p><p className="mt-1 text-lg font-bold">{value}</p></div>)}

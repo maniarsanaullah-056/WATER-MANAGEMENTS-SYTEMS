@@ -1,4 +1,4 @@
-import { Wallet, Plus, ArrowLeft, ChartNoAxesCombined, ClipboardList, ClipboardCheck, CalendarDays, ChevronLeft, ChevronRight, Moon, LayoutDashboard, Trash2, Download, Pencil, Inbox, Package, Sun, Truck, LogOut, Menu, Bell, Banknote, Users, UserRound, Printer, ReceiptText, RotateCcw, Save, PiggyBank, Search, Settings, TrendingUp, Upload, Eye, TriangleAlert, Droplet } from 'lucide-react';
+import { Wallet, Plus, ArrowLeft, ChartNoAxesCombined, ClipboardList, ClipboardCheck, CalendarDays, ChevronLeft, ChevronRight, Moon, LayoutDashboard, Trash2, Download, Pencil, Inbox, Package, Sun, Truck, LogOut, Menu, Bell, Banknote, Users, UserRound, Printer, ReceiptText, RotateCcw, Save, PiggyBank, Search, Settings, TrendingUp, Upload, Eye, TriangleAlert, Droplet, X } from 'lucide-react';
 import { useTheme } from '../../theme/theme';
 
 const sized = (Glyph) => function WaterIcon({ fontSize, sx, color, ...rest }) {
@@ -10,6 +10,7 @@ const sized = (Glyph) => function WaterIcon({ fontSize, sx, color, ...rest }) {
 
 export const AccountBalanceWalletRoundedIcon = sized(Wallet);
 export const AddRoundedIcon = sized(Plus);
+export const CloseRoundedIcon = sized(X);
 export const ArrowBackRoundedIcon = sized(ArrowLeft);
 export const AssessmentRoundedIcon = sized(ChartNoAxesCombined);
 export const AssignmentRoundedIcon = sized(ClipboardList);

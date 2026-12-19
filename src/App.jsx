@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { CssBaseline, ThemeProvider } from './components/tailwind/ui';
 import { createAppTheme } from './theme/theme';
+import { setWorkspaceTheme, useWorkspaceTheme } from './theme/localTheme';
 import { AppDataProvider, useAppData } from './context/AppDataContext';
 import DashboardLayout from './components/layout/DashboardLayout';
 import LiveDataProvider from './context/LiveDataProvider';
@@ -13,12 +14,12 @@ import { usesLiveBackend } from './services/waterApi';
 const subscribe = () => () => {};
 
 function AppShell({ children }) {
-  const { settings, updateSettings, resetDemo, live } = useAppData();
-  const mode = settings.themeMode || 'light';
+  const { resetDemo, live } = useAppData();
+  const mode = useWorkspaceTheme();
   const theme = useMemo(() => createAppTheme(mode), [mode]);
 
   const handleToggleTheme = () => {
-    updateSettings({ themeMode: mode === 'dark' ? 'light' : 'dark' });
+    setWorkspaceTheme(mode === 'dark' ? 'light' : 'dark');
   };
 
   const handleResetDemo = () => {

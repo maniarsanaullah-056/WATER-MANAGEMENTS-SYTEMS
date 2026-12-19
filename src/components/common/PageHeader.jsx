@@ -4,7 +4,7 @@ import { NavigateNextRoundedIcon } from '../tailwind/icons';
 
 export default function PageHeader({ title, subtitle, eyebrow, featured = false, breadcrumbs = [], action, secondaryAction }) {
   return (
-    <Box className={featured ? 'water-waves rounded-3xl px-5 py-6 sm:px-8 sm:py-8' : undefined} sx={{ mb: 3, display: 'flex', justifyContent: 'space-between', alignItems: { xs: 'flex-start', md: 'center' }, gap: 2, flexDirection: { xs: 'column', md: 'row' } }}>
+    <Box className={featured ? 'water-page-header water-waves rounded-3xl px-5 py-6 sm:px-8 sm:py-8' : 'water-page-header'} sx={{ mb: 3, display: 'flex', justifyContent: 'space-between', alignItems: { xs: 'flex-start', md: 'center' }, gap: 2, flexDirection: { xs: 'column', md: 'row' } }}>
       <Box>
         {breadcrumbs.length > 0 && (
           <Breadcrumbs separator={<NavigateNextRoundedIcon fontSize="small" />} sx={{ mb: 0.75 }}>
