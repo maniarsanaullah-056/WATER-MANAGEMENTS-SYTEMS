@@ -13,7 +13,7 @@ export default function AdminAccess({ screen, setupAvailable, busy, error, authe
   const [showPassword, setShowPassword] = useState(false);
   const unavailable = screen === 'unavailable';
   const loading = screen === 'loading';
-  const title = unavailable ? 'Connection unavailable' : loading ? 'Opening workspace' : setupAvailable ? 'Create admin' : 'Admin Login';
+  const title = unavailable ? 'Connection unavailable' : loading ? 'Opening workspace' : setupAvailable ? 'Create admin' : 'Portal Login';
 
   return (
     <><div className={styles.shell} inert={busy || undefined}>
