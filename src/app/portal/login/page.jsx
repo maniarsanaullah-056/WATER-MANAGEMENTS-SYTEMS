@@ -2,9 +2,9 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import DashboardLoader from './DashboardLoader';
+import DashboardLoader from '../../admin/login/DashboardLoader';
 
-export default function AdminLoginPage() {
+export default function PortalLoginPage() {
   const router = useRouter();
 
   useEffect(() => {

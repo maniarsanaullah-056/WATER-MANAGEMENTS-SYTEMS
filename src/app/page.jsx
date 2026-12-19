@@ -38,7 +38,7 @@ function Icon({ name, size = 21 }) {
 }
 
 function AdminLink({ outlined = false }) {
-  return <Link href="/admin/login" prefetch={false} className={outlined ? styles.navLogin : styles.primary}>Admin Login <Icon name="arrow" size={18} /></Link>;
+  return <Link href="/portal/login" prefetch={false} className={outlined ? styles.navLogin : styles.primary}>Login <Icon name="arrow" size={18} /></Link>;
 }
 
 const deliveries = [

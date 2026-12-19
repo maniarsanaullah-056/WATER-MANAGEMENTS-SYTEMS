@@ -2,7 +2,7 @@ import '../index.css';
 import App from '../App';
 
 export const metadata = {
-  title: 'Pure Water Management',
+  title: 'Smart Water Management',
   description: 'Manage water deliveries, customers, riders, can inventory, payments and reports.',
   icons: { icon: '/favicon.svg' },
 };

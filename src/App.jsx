@@ -42,7 +42,7 @@ export default function App({ children }) {
   const isBrowser = useSyncExternalStore(subscribe, () => true, () => false);
   if (pathname === '/') return children;
   if (!isBrowser) return <main aria-busy="true" style={{ padding: 24 }}>Loading Water Management…</main>;
-  if (pathname === '/admin/login') {
+  if (pathname === '/portal/login') {
     if (!usesLiveBackend) return (
       <main className="water-auth"><section className="mx-auto max-w-lg rounded-3xl bg-white p-8 shadow-sm">
         <h1 className="mb-3 text-2xl font-bold">Admin sign-in unavailable</h1>
